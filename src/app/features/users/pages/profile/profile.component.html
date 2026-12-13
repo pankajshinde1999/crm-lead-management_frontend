@@ -1,0 +1,172 @@
+<section class="profile-page">
+  <div class="page-header">
+    <h1>My Profile</h1>
+    <p>Manage your contact details, notification preferences, and password</p>
+  </div>
+
+  @if (isLoading()) {
+    <div class="card state-box">Loading profile...</div>
+  } @else if (loadError()) {
+    <div class="error-banner" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" class="retry-btn" (click)="loadProfile()">Retry</button>
+    </div>
+  } @else if (profile(); as user) {
+    <div class="profile-grid">
+      <section class="card">
+        <div class="card-header">
+          <h2>Profile Details</h2>
+          <span class="role-badge">{{ user.role }}</span>
+        </div>
+
+        <div class="readonly-meta">
+          <div>
+            <span class="meta-label">Username</span>
+            <span class="meta-value mono">&#64;{{ user.username }}</span>
+          </div>
+          <p class="meta-note">Only an Administrator can change your username or role.</p>
+        </div>
+
+        @if (profileSuccess()) {
+          <div class="success-banner" role="status">{{ profileSuccess() }}</div>
+        }
+        @if (profileError()) {
+          <div class="error-banner" role="alert">{{ profileError() }}</div>
+        }
+
+        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" novalidate>
+          <div class="form-group">
+            <label for="profile-name">Full Name</label>
+            <input
+              id="profile-name"
+              type="text"
+              formControlName="name"
+              [class.is-invalid]="hasProfileError('name')"
+            />
+            @if (hasProfileError('name')) {
+              <span class="field-error">Full name is required.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="profile-email">Email Address</label>
+            <input
+              id="profile-email"
+              type="email"
+              formControlName="email"
+              placeholder="you@example.com"
+              [class.is-invalid]="hasProfileError('email')"
+            />
+            @if (hasProfileError('email')) {
+              <span class="field-error">Please enter a valid email address.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="profile-phone">Phone Number</label>
+            <input
+              id="profile-phone"
+              type="text"
+              formControlName="phone"
+              placeholder="+91 9876543210"
+              [class.is-invalid]="hasProfileError('phone')"
+            />
+            @if (hasProfileError('phone')) {
+              <span class="field-error">Phone number cannot exceed 25 characters.</span>
+            }
+          </div>
+
+          <fieldset class="prefs-group">
+            <legend>Notification Preferences</legend>
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="emailNotifications" />
+              <span>Email notifications</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="inAppNotifications" />
+              <span>In-app notifications</span>
+            </label>
+          </fieldset>
+
+          <button type="submit" class="btn-primary" [disabled]="isSavingProfile()">
+            {{ isSavingProfile() ? 'Saving...' : 'Save Profile' }}
+          </button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Change Password</h2>
+          <button type="button" class="toggle-btn" (click)="togglePasswordVisibility()">
+            {{ showPasswords() ? 'Hide Passwords' : 'Show Passwords' }}
+          </button>
+        </div>
+
+        @if (passwordSuccess()) {
+          <div class="success-banner" role="status">{{ passwordSuccess() }}</div>
+        }
+        @if (passwordError()) {
+          <div class="error-banner" role="alert">{{ passwordError() }}</div>
+        }
+
+        <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" novalidate>
+          <div class="form-group">
+            <label for="current-password">Current Password</label>
+            <input
+              id="current-password"
+              [type]="showPasswords() ? 'text' : 'password'"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+              [class.is-invalid]="hasPasswordError('currentPassword')"
+            />
+            @if (hasPasswordError('currentPassword')) {
+              <span class="field-error">Current password is required.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="new-password">New Password</label>
+            <input
+              id="new-password"
+              [type]="showPasswords() ? 'text' : 'password'"
+              formControlName="newPassword"
+              placeholder="Minimum 8 characters"
+              autocomplete="new-password"
+              [class.is-invalid]="hasPasswordError('newPassword')"
+            />
+            @if (hasPasswordError('newPassword')) {
+              <span class="field-error">
+                @if (passwordForm.controls.newPassword.hasError('required')) {
+                  New password is required.
+                } @else if (passwordForm.controls.newPassword.hasError('minlength')) {
+                  Password must be at least 8 characters.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="confirm-password">Confirm New Password</label>
+            <input
+              id="confirm-password"
+              [type]="showPasswords() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              placeholder="Re-enter new password"
+              autocomplete="new-password"
+              [class.is-invalid]="hasPasswordError('confirmPassword') || hasPasswordMismatch()"
+            />
+            @if (hasPasswordError('confirmPassword')) {
+              <span class="field-error">Please confirm your new password.</span>
+            } @else if (hasPasswordMismatch()) {
+              <span class="field-error">Passwords do not match.</span>
+            }
+          </div>
+
+          <button type="submit" class="btn-primary" [disabled]="isChangingPassword()">
+            {{ isChangingPassword() ? 'Updating...' : 'Change Password' }}
+          </button>
+        </form>
+      </section>
+    </div>
+  }
+</section>

@@ -1,0 +1,176 @@
+<section class="leads-page">
+  <div class="page-header">
+    <div>
+      <h1>Leads</h1>
+      <p>
+        @if (isAdmin()) {
+          Viewing all CRM leads across all levels
+        } @else {
+          Viewing leads for {{ currentUser()?.role }} (sensitive contact info visible only for your own/assigned leads)
+        }
+      </p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateModal()">
+      + Create Lead
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="success-banner" role="status">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="dismiss-btn" (click)="successMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  <form class="filters-bar" (ngSubmit)="applyFilters()">
+    <input
+      type="text"
+      name="search"
+      [(ngModel)]="searchTerm"
+      placeholder="Search by title, company, or contact..."
+      class="filter-input"
+    />
+
+    <select name="status" [(ngModel)]="selectedStatus" class="filter-select" (change)="applyFilters()">
+      <option value="">All Statuses</option>
+      @for (st of statusOptions; track st) {
+        <option [value]="st">{{ st }}</option>
+      }
+    </select>
+
+    <select name="source" [(ngModel)]="selectedSource" class="filter-select" (change)="applyFilters()">
+      <option value="">All Sources</option>
+      @for (src of sourceOptions; track src) {
+        <option [value]="src">{{ src }}</option>
+      }
+    </select>
+
+    @if (isAdmin()) {
+      <select
+        name="ownerRole"
+        [(ngModel)]="selectedOwnerRole"
+        class="filter-select"
+        (change)="applyFilters()"
+      >
+        <option value="">All Role Levels</option>
+        @for (role of ownerRoleOptions; track role) {
+          <option [value]="role">{{ role }}</option>
+        }
+      </select>
+    }
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Search</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadLeads()">Retry</button>
+    </div>
+  }
+
+  <div class="table-card">
+    @if (isLoading()) {
+      <div class="state-box">Loading leads...</div>
+    } @else if (leads().length === 0) {
+      <div class="state-box">No leads found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Lead</th>
+              <th>Contact</th>
+              <th>Status</th>
+              <th>Source</th>
+              <th>Est. Value</th>
+              <th>Assigned To</th>
+              <th>Created</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lead of leads(); track lead.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/leads', lead.id]" class="lead-link">{{ lead.title }}</a>
+                  @if (lead.company) {
+                    <div class="sub-text">{{ lead.company }}</div>
+                  }
+                </td>
+                <td>
+                  <div class="strong-cell">{{ lead.contactName }}</div>
+                  @if (lead.canViewSensitive) {
+                    <div class="sub-text">
+                      @if (lead.email) {
+                        <span>{{ lead.email }}</span>
+                      }
+                      @if (lead.email && lead.phone) {
+                        <span> &middot; </span>
+                      }
+                      @if (lead.phone) {
+                        <span>{{ lead.phone }}</span>
+                      }
+                    </div>
+                  } @else {
+                    <span class="restricted-pill">Contact info restricted</span>
+                  }
+                </td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="lead.status">
+                    {{ lead.status }}
+                  </span>
+                </td>
+                <td>{{ lead.source }}</td>
+                <td class="mono">{{ lead.estimatedValue | number: '1.0-0' }}</td>
+                <td>
+                  <div>{{ formatAssignee(lead.assignedTo) }}</div>
+                  <div class="sub-text">{{ lead.ownerRole }}</div>
+                </td>
+                <td>{{ lead.createdAt | date: 'mediumDate' }}</td>
+                <td class="actions-cell">
+                  <a [routerLink]="['/leads', lead.id]" class="btn-action">View</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Showing page {{ pagination().page }} of {{ pagination().totalPages }}
+          ({{ pagination().total }} total)
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (isCreateModalOpen()) {
+    <app-create-lead-modal
+      (closed)="closeCreateModal()"
+      (created)="onLeadCreated($event)"
+    />
+  }
+</section>

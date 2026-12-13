@@ -1,0 +1,156 @@
+<section class="lead-detail-page">
+  <div class="top-nav">
+    <a routerLink="/leads" class="back-link">&larr; Back to Leads</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="card state-box">Loading lead details...</div>
+  } @else if (loadError()) {
+    <div class="error-banner" role="alert">
+      {{ loadError() }}
+    </div>
+  } @else if (lead(); as current) {
+    <div class="detail-header">
+      <div>
+        <div class="title-row">
+          <h1>{{ current.title }}</h1>
+          <span class="status-badge" [attr.data-status]="current.status">{{ current.status }}</span>
+        </div>
+        <p class="subtitle">
+          {{ current.company || 'No company' }} &middot; Level: <strong>{{ current.ownerRole }}</strong>
+        </p>
+      </div>
+
+      @if (canManageLead()) {
+        <button type="button" class="btn-primary" (click)="openEditModal()">Edit Lead</button>
+      }
+    </div>
+
+    @if (actionSuccess()) {
+      <div class="success-banner" role="status">
+        <span>{{ actionSuccess() }}</span>
+        <button type="button" class="dismiss-btn" (click)="actionSuccess.set(null)">&times;</button>
+      </div>
+    }
+    @if (actionError()) {
+      <div class="error-banner" role="alert">{{ actionError() }}</div>
+    }
+
+    <div class="detail-grid">
+      <section class="card">
+        <h2>General Information</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Contact Name</dt>
+            <dd>{{ current.contactName }}</dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd>{{ current.source }}</dd>
+          </div>
+          <div>
+            <dt>Estimated Value</dt>
+            <dd class="mono">{{ current.estimatedValue | number: '1.0-0' }}</dd>
+          </div>
+          <div>
+            <dt>Created By</dt>
+            <dd>{{ formatUserRef(current.createdBy) }}</dd>
+          </div>
+          <div>
+            <dt>Assigned To</dt>
+            <dd>{{ formatUserRef(current.assignedTo) }}</dd>
+          </div>
+          <div>
+            <dt>Created At</dt>
+            <dd>{{ current.createdAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Sensitive Contact Information</h2>
+        @if (current.canViewSensitive) {
+          <dl class="info-list">
+            <div>
+              <dt>Email</dt>
+              <dd>{{ current.email || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ current.phone || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Alternate Phone</dt>
+              <dd>{{ current.alternatePhone || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Address</dt>
+              <dd>{{ current.address || '—' }}</dd>
+            </div>
+            <div class="full-span">
+              <dt>Notes</dt>
+              <dd class="notes-text">{{ current.notes || '—' }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <div class="restricted-box">
+            Sensitive contact details (email, phone, address, notes) are restricted to Admin, the lead creator, or the assigned user.
+          </div>
+        }
+      </section>
+
+      @if (canManageLead()) {
+        <section class="card">
+          <h2>Change Status</h2>
+          <div class="inline-action">
+            <select [(ngModel)]="selectedStatus" aria-label="Lead status">
+              @for (st of statusOptions; track st) {
+                <option [value]="st">{{ st }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="isUpdatingStatus() || selectedStatus === current.status"
+              (click)="onUpdateStatus()"
+            >
+              {{ isUpdatingStatus() ? 'Updating...' : 'Update Status' }}
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (isAdmin() && !current.isDeleted) {
+        <section class="card">
+          <h2>Reassign Lead (Admin Only)</h2>
+          <div class="inline-action">
+            <select [(ngModel)]="selectedAssigneeId" aria-label="Assign lead to user">
+              @for (user of assignableUsers(); track user.id) {
+                <option [value]="user.id">
+                  {{ user.name }} (&#64;{{ user.username }} &middot; {{ user.role }})
+                </option>
+              }
+            </select>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="isReassigning() || !selectedAssigneeId"
+              (click)="onReassign()"
+            >
+              {{ isReassigning() ? 'Reassigning...' : 'Reassign' }}
+            </button>
+          </div>
+          <p class="hint-text">Reassigning updates the lead's owner role level to match the new assignee.</p>
+        </section>
+      }
+    </div>
+
+    @if (isEditModalOpen()) {
+      <app-edit-lead-modal
+        [lead]="current"
+        (closed)="closeEditModal()"
+        (updated)="onLeadUpdated($event)"
+      />
+    }
+  }
+</section>

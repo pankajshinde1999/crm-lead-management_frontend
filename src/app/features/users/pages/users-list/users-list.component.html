@@ -1,0 +1,184 @@
+<section class="users-page">
+  <div class="page-header">
+    <div>
+      <h1>User Management</h1>
+      <p>View CRM user accounts, roles, and active status (Admin only)</p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateModal()">
+      + Create User
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="success-banner" role="status">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="dismiss-btn" (click)="successMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  <form class="filters-bar" (ngSubmit)="applyFilters()">
+    <input
+      type="text"
+      name="search"
+      [(ngModel)]="searchTerm"
+      placeholder="Search by name or username..."
+      class="filter-input"
+    />
+
+    <select name="role" [(ngModel)]="selectedRole" class="filter-select" (change)="applyFilters()">
+      <option value="">All Roles</option>
+      @for (role of roleOptions; track role) {
+        <option [value]="role">{{ role }}</option>
+      }
+    </select>
+
+    <select
+      name="status"
+      [(ngModel)]="selectedStatus"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Statuses</option>
+      <option value="true">Active</option>
+      <option value="false">Inactive</option>
+    </select>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Search</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadUsers()">Retry</button>
+    </div>
+  }
+
+  <div class="table-card">
+    @if (isLoading()) {
+      <div class="state-box">Loading users...</div>
+    } @else if (users().length === 0) {
+      <div class="state-box">No users matched the selected filters.</div>
+    } @else {
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td class="strong-cell">{{ user.name }}</td>
+                <td class="mono">&#64;{{ user.username }}</td>
+                <td>
+                  <span class="role-badge" [class.admin]="user.role === 'ADMIN'">
+                    {{ user.role }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-badge" [class.inactive]="!user.isActive">
+                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>{{ user.createdAt | date: 'mediumDate' }}</td>
+                <td class="actions-cell">
+                  <button
+                    type="button"
+                    class="btn-action"
+                    (click)="openEditModal(user)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-action"
+                    (click)="openResetPasswordModal(user)"
+                  >
+                    Reset Password
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-action"
+                    [class.danger]="user.isActive"
+                    [class.success]="!user.isActive"
+                    [disabled]="togglingUserId() === user.id || currentUser()?.id === user.id"
+                    [title]="
+                      currentUser()?.id === user.id
+                        ? 'You cannot deactivate your own account'
+                        : ''
+                    "
+                    (click)="toggleUserStatus(user)"
+                  >
+                    @if (togglingUserId() === user.id) {
+                      Updating...
+                    } @else {
+                      {{ user.isActive ? 'Deactivate' : 'Activate' }}
+                    }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Showing page {{ pagination().page }} of {{ pagination().totalPages }}
+          ({{ pagination().total }} total)
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (isCreateModalOpen()) {
+    <app-create-user-modal
+      (closed)="closeCreateModal()"
+      (created)="onUserCreated($event)"
+    />
+  }
+
+  @if (editingUser(); as targetUser) {
+    <app-edit-user-modal
+      [user]="targetUser"
+      [currentAdminId]="currentUser()?.id ?? null"
+      (closed)="closeEditModal()"
+      (updated)="onUserUpdated($event)"
+    />
+  }
+
+  @if (resettingUser(); as targetUser) {
+    <app-reset-password-modal
+      [user]="targetUser"
+      (closed)="closeResetPasswordModal()"
+      (resetSuccess)="onPasswordReset($event)"
+    />
+  }
+</section>

@@ -1,0 +1,30 @@
+<section class="dashboard-page">
+  <div class="page-header">
+    <h1>Dashboard</h1>
+    <p>Welcome to your CRM workspace</p>
+  </div>
+
+  @if (currentUser(); as user) {
+    <section class="user-card">
+      <h2>Signed-In Profile Summary</h2>
+      <dl>
+        <div>
+          <dt>Name</dt>
+          <dd>{{ user.name }}</dd>
+        </div>
+        <div>
+          <dt>Username</dt>
+          <dd>{{ user.username }}</dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd><span class="role-pill">{{ user.role }}</span></dd>
+        </div>
+        <div>
+          <dt>User ID</dt>
+          <dd class="mono">{{ user.id }}</dd>
+        </div>
+      </dl>
+    </section>
+  }
+</section>

@@ -1,0 +1,60 @@
+<div class="shell">
+  <aside class="sidebar" [class.open]="isSidebarOpen()">
+    <div class="sidebar-brand">
+      <span class="brand-mark">CRM</span>
+      <span class="brand-text">Lead Manager</span>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      @for (item of visibleNavItems(); track item.route) {
+        <a
+          class="nav-link"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          (click)="closeSidebar()"
+        >
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <p class="role-caption">Access Level</p>
+      <p class="role-value">{{ currentUser()?.role || '—' }}</p>
+    </div>
+  </aside>
+
+  @if (isSidebarOpen()) {
+    <div class="sidebar-backdrop" (click)="closeSidebar()"></div>
+  }
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="menu-btn"
+          (click)="toggleSidebar()"
+          aria-label="Toggle navigation menu"
+        >
+          &#9776;
+        </button>
+        <span class="workspace-title">CRM Workspace</span>
+      </div>
+
+      <div class="topbar-right">
+        @if (currentUser(); as user) {
+          <div class="user-summary">
+            <span class="user-name">{{ user.name }}</span>
+            <span class="user-meta">&#64;{{ user.username }} &middot; {{ user.role }}</span>
+          </div>
+        }
+        <button type="button" class="logout-btn" (click)="logout()">Logout</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
