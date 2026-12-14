@@ -85,6 +85,7 @@ export interface LeadsListQuery {
   source?: LeadSource | '';
   ownerRole?: UserRole | '';
   deletionStatus?: LeadDeletionStatus | '';
+  includeDeleted?: boolean;
   search?: string;
   page?: number;
   limit?: number;
@@ -129,4 +130,42 @@ export interface UpdateLeadRequest {
   source?: LeadSource;
   status?: LeadStatus;
   estimatedValue?: number;
+}
+
+export interface ReviewDeletionPayload {
+  action: 'APPROVE' | 'REJECT';
+  reviewNote?: string;
+}
+
+export interface BulkImportValidationError {
+  row: number;
+  message: string;
+}
+
+export interface BulkImportLeadsResponse {
+  success: boolean;
+  message: string;
+  importedCount: number;
+}
+
+export interface BulkUpdateLeadsRequest {
+  leadIds: string[];
+  updates: {
+    status?: LeadStatus;
+    source?: LeadSource;
+    assignedTo?: string;
+  };
+}
+
+export interface BulkUpdateLeadsResponse {
+  success: boolean;
+  message: string;
+  matchedCount: number;
+  modifiedCount: number;
+}
+
+export interface BulkDeleteLeadsResponse {
+  success: boolean;
+  message: string;
+  deletedCount: number;
 }

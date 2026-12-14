@@ -1,0 +1,249 @@
+<section class="customer-detail-page">
+  <div class="top-nav">
+    <a routerLink="/customers" class="back-link">&larr; Back to Customers</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="card state-box">Loading customer details...</div>
+  } @else if (loadError()) {
+    <div class="error-banner" role="alert">
+      {{ loadError() }}
+    </div>
+  } @else if (customer(); as current) {
+    <div class="detail-header">
+      <div>
+        <div class="title-row">
+          <h1>{{ current.name }}</h1>
+          <span class="status-badge" [attr.data-status]="current.status">{{ current.status }}</span>
+          @if (current.isDeleted) {
+            <span class="deleted-badge">DELETED</span>
+          }
+        </div>
+        <p class="subtitle">
+          {{ current.company || 'No company' }}
+          @if (current.industry) {
+            &middot; {{ current.industry }}
+          }
+        </p>
+      </div>
+
+      @if (canEditCustomer()) {
+        <button type="button" class="btn-primary" (click)="openEditModal()">Edit Customer</button>
+      }
+    </div>
+
+    <div class="detail-grid">
+      <section class="card">
+        <h2>General Information</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Company</dt>
+            <dd>{{ current.company || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Industry</dt>
+            <dd>{{ current.industry || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ current.status }}</dd>
+          </div>
+          <div>
+            <dt>Created By</dt>
+            <dd>{{ formatUserRef(current.createdBy) }}</dd>
+          </div>
+          <div>
+            <dt>Assigned To</dt>
+            <dd>{{ formatUserRef(current.assignedTo) }}</dd>
+          </div>
+          <div>
+            <dt>Created At</dt>
+            <dd>{{ current.createdAt | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>Last Updated</dt>
+            <dd>{{ current.updatedAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Sensitive Contact Information</h2>
+        @if (current.canViewSensitive) {
+          <dl class="info-list">
+            <div>
+              <dt>Email</dt>
+              <dd>{{ current.email || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ current.phone || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Alternate Phone</dt>
+              <dd>{{ current.alternatePhone || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Address</dt>
+              <dd>{{ current.address || '—' }}</dd>
+            </div>
+            <div class="full-span">
+              <dt>Notes</dt>
+              <dd class="notes-text">{{ current.notes || '—' }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <div class="restricted-box">
+            Sensitive contact details (email, phone, alternate phone, address, notes) are restricted
+            to Admin, the customer creator, or the assigned user.
+          </div>
+        }
+      </section>
+
+      @if (current.isDeleted) {
+        <section class="card full-span-card deleted-card">
+          <h2>Deleted Customer</h2>
+          <p class="hint-text">
+            This customer was soft-deleted on {{ current.deletedAt | date: 'medium' }}.
+            @if (isAdmin()) {
+              You can restore it to make it active again.
+            }
+          </p>
+          @if (isAdmin()) {
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="restoreCustomer()"
+              [disabled]="isRestoring()"
+            >
+              @if (isRestoring()) {
+                Restoring...
+              } @else {
+                Restore Customer
+              }
+            </button>
+          }
+        </section>
+      } @else {
+        @if (canEditCustomer()) {
+          <section class="card">
+            <h2>Change Status</h2>
+            <div class="inline-action">
+              <select
+                [(ngModel)]="selectedStatus"
+                name="statusSelect"
+                aria-label="Customer status"
+              >
+                @for (st of statusOptions; track st) {
+                  <option [value]="st">{{ st }}</option>
+                }
+              </select>
+              <button
+                type="button"
+                class="btn-primary"
+                (click)="updateStatus()"
+                [disabled]="isUpdatingStatus()"
+              >
+                @if (isUpdatingStatus()) {
+                  Updating...
+                } @else {
+                  Update Status
+                }
+              </button>
+            </div>
+            @if (!canDeleteCustomer()) {
+              <p class="hint-text">
+                As an assigned user, you can edit details and update status. Deleting this customer
+                is restricted to Admin or the user who created it.
+              </p>
+            }
+          </section>
+        }
+
+        @if (isAdmin()) {
+          <section class="card">
+            <h2>Reassign Customer (Admin Only)</h2>
+            <div class="inline-action">
+              <select
+                [(ngModel)]="selectedAssigneeId"
+                name="assigneeSelect"
+                aria-label="Assign customer to user"
+              >
+                <option value="" disabled>Select user</option>
+                @for (u of assignableUsers(); track u.id) {
+                  <option [value]="u.id">{{ u.name }} (@{{ u.username }})</option>
+                }
+              </select>
+              <button
+                type="button"
+                class="btn-primary"
+                (click)="reassignCustomer()"
+                [disabled]="isReassigning() || !selectedAssigneeId"
+              >
+                @if (isReassigning()) {
+                  Reassigning...
+                } @else {
+                  Reassign
+                }
+              </button>
+            </div>
+          </section>
+        }
+
+        @if (canDeleteCustomer()) {
+          <section class="card full-span-card danger-card">
+            <h2>Delete Customer</h2>
+            <p class="hint-text">
+              Soft-deleting hides this customer from standard lists. Only Admin or the customer
+              creator can delete a customer. Admin can restore deleted customers later.
+            </p>
+
+            @if (!isConfirmingDelete()) {
+              <button
+                type="button"
+                class="btn-danger"
+                (click)="startDeleteConfirmation()"
+              >
+                Delete Customer
+              </button>
+            } @else {
+              <div class="confirm-box">
+                <p>Are you sure you want to delete <strong>{{ current.name }}</strong>?</p>
+                <div class="confirm-actions">
+                  <button
+                    type="button"
+                    class="btn-danger"
+                    (click)="confirmSoftDelete()"
+                    [disabled]="isDeleting()"
+                  >
+                    @if (isDeleting()) {
+                      Deleting...
+                    } @else {
+                      Confirm Delete
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="cancelDeleteConfirmation()"
+                    [disabled]="isDeleting()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      }
+    </div>
+  }
+</section>
+
+@if (isEditModalOpen() && customer(); as current) {
+  <app-edit-customer-modal
+    [customer]="current"
+    (closed)="closeEditModal()"
+    (updated)="onCustomerUpdated($event)"
+  />
+}

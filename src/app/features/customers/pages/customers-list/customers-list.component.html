@@ -1,0 +1,286 @@
+<section class="customers-page">
+  <div class="page-header">
+    <div>
+      <h1>Customers</h1>
+      <p>
+        @if (isAdmin()) {
+          Viewing all CRM customer accounts and contact details
+        } @else {
+          Viewing all CRM customers (sensitive contact details visible only for your own/assigned customers)
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      @if (isAdmin()) {
+        <button type="button" class="btn-secondary" (click)="openBulkImportModal()">
+          Bulk Import
+        </button>
+      }
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="isExporting()"
+        (click)="onExportCsv()"
+      >
+        {{ isExporting() ? 'Exporting...' : 'Export CSV' }}
+      </button>
+      <button type="button" class="btn-primary" (click)="openCreateModal()">
+        + Create Customer
+      </button>
+    </div>
+  </div>
+
+  @if (successMessage()) {
+    <div class="success-banner" role="status">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="dismiss-btn" (click)="successMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  <form class="filters-bar" (ngSubmit)="applyFilters()">
+    <input
+      type="text"
+      name="search"
+      [(ngModel)]="searchTerm"
+      placeholder="Search by customer name, company, or industry..."
+      class="filter-input"
+    />
+
+    <input
+      type="text"
+      name="industry"
+      [(ngModel)]="industryFilter"
+      placeholder="Filter by industry..."
+      class="filter-input small"
+    />
+
+    <select name="status" [(ngModel)]="selectedStatus" class="filter-select" (change)="applyFilters()">
+      <option value="">All Statuses</option>
+      @for (st of statusOptions; track st) {
+        <option [value]="st">{{ st }}</option>
+      }
+    </select>
+
+    @if (isAdmin()) {
+      <label class="checkbox-filter">
+        <input
+          type="checkbox"
+          name="includeDeleted"
+          [(ngModel)]="includeDeleted"
+          (change)="applyFilters()"
+        />
+        <span>Show Deleted</span>
+      </label>
+    }
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Search</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadCustomers()">Retry</button>
+    </div>
+  }
+
+  @if (isAdmin() && selectedCustomerIds().length > 0) {
+    <div class="bulk-toolbar">
+      <div class="bulk-summary">
+        <strong>{{ selectedCustomerIds().length }}</strong> customer(s) selected
+        <button type="button" class="btn-link" (click)="clearSelection()">Clear</button>
+      </div>
+
+      <div class="bulk-controls">
+        <select name="bulkStatus" [(ngModel)]="bulkStatus" class="filter-select">
+          <option value="">Set Status...</option>
+          @for (st of statusOptions; track st) {
+            <option [value]="st">{{ st }}</option>
+          }
+        </select>
+
+        <input
+          type="text"
+          name="bulkIndustry"
+          [(ngModel)]="bulkIndustry"
+          placeholder="Set Industry..."
+          class="filter-input bulk-industry-input"
+        />
+
+        <select name="bulkAssignedTo" [(ngModel)]="bulkAssignedTo" class="filter-select">
+          <option value="">Reassign To...</option>
+          @for (user of assignableUsers(); track user.id) {
+            <option [value]="user.id">{{ user.name }} ({{ user.role }})</option>
+          }
+        </select>
+
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="isBulkProcessing()"
+          (click)="onBulkUpdate()"
+        >
+          {{ isBulkProcessing() ? 'Applying...' : 'Bulk Update' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn-danger"
+          [disabled]="isBulkProcessing()"
+          (click)="onBulkDelete()"
+        >
+          Bulk Soft-Delete
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="table-card">
+    @if (isLoading()) {
+      <div class="state-box">Loading customers...</div>
+    } @else if (customers().length === 0) {
+      <div class="state-box">No customers found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              @if (isAdmin()) {
+                <th class="checkbox-col">
+                  <input
+                    type="checkbox"
+                    [checked]="allSelectableChecked()"
+                    [disabled]="selectableCustomers().length === 0"
+                    (change)="toggleSelectAll()"
+                    aria-label="Select all active customers"
+                  />
+                </th>
+              }
+              <th>Customer</th>
+              <th>Industry</th>
+              <th>Contact</th>
+              <th>Status</th>
+              <th>Assigned To</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of customers(); track customer.id) {
+              <tr>
+                @if (isAdmin()) {
+                  <td class="checkbox-col">
+                    @if (!customer.isDeleted) {
+                      <input
+                        type="checkbox"
+                        [checked]="isCustomerSelected(customer.id)"
+                        (change)="toggleCustomerSelection(customer.id)"
+                        [attr.aria-label]="'Select customer ' + customer.name"
+                      />
+                    }
+                  </td>
+                }
+                <td>
+                  <div class="customer-name-cell">
+                    <a [routerLink]="['/customers', customer.id]" class="customer-link">
+                      {{ customer.name }}
+                    </a>
+                    @if (customer.isDeleted) {
+                      <span class="deleted-pill">Deleted</span>
+                    }
+                  </div>
+                  @if (customer.company) {
+                    <div class="sub-text">{{ customer.company }}</div>
+                  }
+                </td>
+                <td>{{ customer.industry || '—' }}</td>
+                <td>
+                  @if (customer.canViewSensitive) {
+                    <div class="contact-lines">
+                      @if (customer.email) {
+                        <span>{{ customer.email }}</span>
+                      }
+                      @if (customer.phone) {
+                        <span>{{ customer.phone }}</span>
+                      }
+                      @if (!customer.email && !customer.phone) {
+                        <span class="sub-text">No contact info added</span>
+                      }
+                    </div>
+                  } @else {
+                    <span class="restricted-pill">Contact info restricted</span>
+                  }
+                </td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="customer.status">
+                    {{ customer.status }}
+                  </span>
+                </td>
+                <td>{{ formatUserRef(customer.assignedTo) }}</td>
+                <td>{{ customer.createdAt | date: 'mediumDate' }}</td>
+                <td class="actions-cell">
+                  <a [routerLink]="['/customers', customer.id]" class="action-link">View</a>
+                  @if (isAdmin() && customer.isDeleted) {
+                    <button
+                      type="button"
+                      class="btn-restore-sm"
+                      [disabled]="restoringId() === customer.id"
+                      (click)="restoreCustomer(customer)"
+                    >
+                      @if (restoringId() === customer.id) {
+                        Restoring...
+                      } @else {
+                        Restore
+                      }
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Showing page {{ pagination().page }} of {{ pagination().totalPages }}
+          ({{ pagination().total }} total)
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (isCreateModalOpen()) {
+    <app-create-customer-modal
+      (closed)="closeCreateModal()"
+      (created)="onCustomerCreated($event)"
+    />
+  }
+
+  @if (isBulkImportOpen()) {
+    <app-bulk-import-customers-modal
+      (closed)="closeBulkImportModal()"
+      (imported)="onBulkImported($event)"
+    />
+  }
+</section>

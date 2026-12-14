@@ -1,0 +1,278 @@
+.customer-detail-page {
+  max-width: 1080px;
+}
+
+.top-nav {
+  margin-bottom: 0.9rem;
+
+  .back-link {
+    color: #1d4ed8;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #0f172a;
+  }
+}
+
+.subtitle {
+  margin: 0.3rem 0 0;
+  font-size: 0.9rem;
+  color: #64748b;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.15rem;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.35rem;
+
+  h2 {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    color: #0f172a;
+  }
+}
+
+.state-box {
+  text-align: center;
+  color: #64748b;
+  padding: 2.25rem;
+}
+
+.error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 8px;
+  padding: 0.75rem 0.95rem;
+  font-size: 0.88rem;
+  margin-bottom: 1rem;
+}
+
+.info-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+  margin: 0;
+
+  dt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 0.2rem;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .full-span {
+    grid-column: 1 / -1;
+  }
+
+  .notes-text {
+    font-weight: 400;
+    white-space: pre-wrap;
+    color: #334155;
+  }
+}
+
+.restricted-box {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 1rem;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.inline-action {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+
+  select {
+    flex: 1 1 200px;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: #ffffff;
+  }
+}
+
+.hint-text {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.btn-primary {
+  padding: 0.58rem 1.05rem;
+  border: none;
+  border-radius: 8px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #1e40af;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-secondary {
+  padding: 0.58rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.btn-danger {
+  padding: 0.58rem 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #b91c1c;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.full-span-card {
+  grid-column: 1 / -1;
+}
+
+.deleted-card,
+.danger-card {
+  border-color: #fecaca;
+  background: #fffafa;
+
+  .hint-text {
+    margin: 0 0 1rem;
+    color: #991b1b;
+  }
+}
+
+.confirm-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 0.95rem 1rem;
+
+  p {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    color: #991b1b;
+  }
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.76rem;
+  font-weight: 600;
+
+  &[data-status='ACTIVE'] {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &[data-status='PROSPECT'] {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &[data-status='INACTIVE'] {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  &[data-status='CHURNED'] {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+}
+
+.deleted-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.76rem;
+  font-weight: 700;
+}

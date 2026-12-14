@@ -10,9 +10,24 @@
         }
       </p>
     </div>
-    <button type="button" class="btn-primary" (click)="openCreateModal()">
-      + Create Lead
-    </button>
+    <div class="header-actions">
+      @if (isAdmin()) {
+        <button type="button" class="btn-secondary" (click)="openBulkImportModal()">
+          Bulk Import
+        </button>
+      }
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="isExporting()"
+        (click)="onExportCsv()"
+      >
+        {{ isExporting() ? 'Exporting...' : 'Export CSV' }}
+      </button>
+      <button type="button" class="btn-primary" (click)="openCreateModal()">
+        + Create Lead
+      </button>
+    </div>
   </div>
 
   @if (successMessage()) {
@@ -59,6 +74,30 @@
       </select>
     }
 
+    <select
+      name="deletionStatus"
+      [(ngModel)]="selectedDeletionStatus"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Deletion States</option>
+      @for (ds of deletionStatusOptions; track ds) {
+        <option [value]="ds">{{ ds }}</option>
+      }
+    </select>
+
+    @if (isAdmin()) {
+      <label class="deleted-toggle">
+        <input
+          type="checkbox"
+          name="includeDeleted"
+          [(ngModel)]="includeDeleted"
+          (change)="applyFilters()"
+        />
+        <span>Show Deleted</span>
+      </label>
+    }
+
     <div class="filter-actions">
       <button type="submit" class="btn-primary">Search</button>
       <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
@@ -72,6 +111,58 @@
     </div>
   }
 
+  @if (isAdmin() && selectedLeadIds().length > 0) {
+    <div class="bulk-toolbar">
+      <div class="bulk-summary">
+        <strong>{{ selectedLeadIds().length }}</strong> lead(s) selected
+        <button type="button" class="btn-link" (click)="clearSelection()">Clear</button>
+      </div>
+
+      <div class="bulk-controls">
+        <select name="bulkStatus" [(ngModel)]="bulkStatus" class="filter-select">
+          <option value="">Set Status...</option>
+          @for (st of statusOptions; track st) {
+            <option [value]="st">{{ st }}</option>
+          }
+        </select>
+
+        <select name="bulkSource" [(ngModel)]="bulkSource" class="filter-select">
+          <option value="">Set Source...</option>
+          @for (src of sourceOptions; track src) {
+            <option [value]="src">{{ src }}</option>
+          }
+        </select>
+
+        <select name="bulkAssignedTo" [(ngModel)]="bulkAssignedTo" class="filter-select">
+          <option value="">Reassign To...</option>
+          @for (user of assignableUsers(); track user.id) {
+            <option [value]="user.id">
+              {{ user.name }} ({{ user.role }})
+            </option>
+          }
+        </select>
+
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="isBulkProcessing()"
+          (click)="onBulkUpdate()"
+        >
+          {{ isBulkProcessing() ? 'Applying...' : 'Bulk Update' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn-danger"
+          [disabled]="isBulkProcessing()"
+          (click)="onBulkDelete()"
+        >
+          Bulk Soft-Delete
+        </button>
+      </div>
+    </div>
+  }
+
   <div class="table-card">
     @if (isLoading()) {
       <div class="state-box">Loading leads...</div>
@@ -82,6 +173,17 @@
         <table>
           <thead>
             <tr>
+              @if (isAdmin()) {
+                <th class="checkbox-col">
+                  <input
+                    type="checkbox"
+                    [checked]="allSelectableChecked()"
+                    [disabled]="selectableLeads().length === 0"
+                    (change)="toggleSelectAll()"
+                    aria-label="Select all active leads"
+                  />
+                </th>
+              }
               <th>Lead</th>
               <th>Contact</th>
               <th>Status</th>
@@ -95,6 +197,18 @@
           <tbody>
             @for (lead of leads(); track lead.id) {
               <tr>
+                @if (isAdmin()) {
+                  <td class="checkbox-col">
+                    @if (!lead.isDeleted) {
+                      <input
+                        type="checkbox"
+                        [checked]="isLeadSelected(lead.id)"
+                        (change)="toggleLeadSelection(lead.id)"
+                        [attr.aria-label]="'Select lead ' + lead.title"
+                      />
+                    }
+                  </td>
+                }
                 <td>
                   <a [routerLink]="['/leads', lead.id]" class="lead-link">{{ lead.title }}</a>
                   @if (lead.company) {
@@ -123,6 +237,11 @@
                   <span class="status-badge" [attr.data-status]="lead.status">
                     {{ lead.status }}
                   </span>
+                  @if (lead.isDeleted) {
+                    <div class="workflow-badge deleted">Deleted</div>
+                  } @else if (lead.deletionRequest.status === 'PENDING') {
+                    <div class="workflow-badge pending">Deletion Pending</div>
+                  }
                 </td>
                 <td>{{ lead.source }}</td>
                 <td class="mono">{{ lead.estimatedValue | number: '1.0-0' }}</td>
@@ -133,6 +252,16 @@
                 <td>{{ lead.createdAt | date: 'mediumDate' }}</td>
                 <td class="actions-cell">
                   <a [routerLink]="['/leads', lead.id]" class="btn-action">View</a>
+                  @if (lead.isDeleted && isAdmin()) {
+                    <button
+                      type="button"
+                      class="btn-action restore"
+                      [disabled]="restoringLeadId() === lead.id"
+                      (click)="onRestoreLead(lead)"
+                    >
+                      {{ restoringLeadId() === lead.id ? 'Restoring...' : 'Restore' }}
+                    </button>
+                  }
                 </td>
               </tr>
             }
@@ -171,6 +300,13 @@
     <app-create-lead-modal
       (closed)="closeCreateModal()"
       (created)="onLeadCreated($event)"
+    />
+  }
+
+  @if (isBulkImportOpen()) {
+    <app-bulk-import-leads-modal
+      (closed)="closeBulkImportModal()"
+      (imported)="onBulkImported($event)"
     />
   }
 </section>

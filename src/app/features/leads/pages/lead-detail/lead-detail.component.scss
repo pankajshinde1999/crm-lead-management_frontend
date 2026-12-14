@@ -157,6 +157,113 @@
   }
 }
 
+.btn-secondary {
+  padding: 0.58rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.btn-danger {
+  padding: 0.58rem 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #b91c1c;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.full-span-card {
+  grid-column: 1 / -1;
+}
+
+.deleted-card {
+  border-color: #fecaca;
+  background: #fffafa;
+
+  .hint-text {
+    margin: 0 0 1rem;
+    color: #991b1b;
+  }
+}
+
+.pending-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 1rem;
+
+  p {
+    margin: 0 0 0.45rem;
+    font-size: 0.9rem;
+    color: #78350f;
+  }
+
+  .reason-line {
+    font-style: italic;
+  }
+}
+
+.workflow-actions {
+  margin-top: 0.65rem;
+}
+
+.admin-review-box {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #fde68a;
+
+  label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #78350f;
+    margin-bottom: 0.4rem;
+  }
+}
+
+.text-input {
+  flex: 1 1 240px;
+  padding: 0.55rem 0.78rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: #ffffff;
+
+  &:focus {
+    outline: none;
+    border-color: #2563eb;
+  }
+}
+
+.last-status-note {
+  margin: 0 0 0.75rem;
+}
+
 .status-badge {
   display: inline-block;
   padding: 0.22rem 0.6rem;

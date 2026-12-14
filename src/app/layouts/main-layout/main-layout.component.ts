@@ -24,6 +24,7 @@ export class MainLayoutComponent {
   private readonly navItems: readonly NavItem[] = [
     { label: 'Dashboard', route: '/dashboard' },
     { label: 'Leads', route: '/leads' },
+    { label: 'Customers', route: '/customers' },
     { label: 'Users', route: '/users', roles: [ROLES.ADMIN] },
     { label: 'My Profile', route: '/profile' },
   ];

@@ -42,6 +42,7 @@ export class LeadDetailComponent implements OnInit {
 
   readonly isUpdatingStatus = signal(false);
   readonly isReassigning = signal(false);
+  readonly isProcessingDeletion = signal(false);
   readonly isEditModalOpen = signal(false);
 
   readonly actionSuccess = signal<string | null>(null);
@@ -51,6 +52,8 @@ export class LeadDetailComponent implements OnInit {
 
   selectedStatus: LeadStatus = 'NEW';
   selectedAssigneeId = '';
+  deletionReason = '';
+  reviewNote = '';
 
   readonly canManageLead = computed(() => {
     const current = this.lead();
@@ -64,6 +67,18 @@ export class LeadDetailComponent implements OnInit {
     const createdById = this.extractUserId(current.createdBy);
     const assignedToId = this.extractUserId(current.assignedTo);
     return user.id === createdById || user.id === assignedToId;
+  });
+
+  readonly canCancelDeletionRequest = computed(() => {
+    const current = this.lead();
+    const user = this.currentUser();
+    if (!current || !user || current.isDeleted || current.deletionRequest.status !== 'PENDING') {
+      return false;
+    }
+    if (user.role === ROLES.ADMIN) {
+      return true;
+    }
+    return user.id === this.extractUserId(current.deletionRequest.requestedBy);
   });
 
   ngOnInit(): void {
@@ -166,6 +181,135 @@ export class LeadDetailComponent implements OnInit {
     const message = 'Lead updated successfully.';
     this.actionSuccess.set(message);
     this.toastService.success(message, 'Lead Updated');
+  }
+
+  onRequestDeletion(): void {
+    const current = this.lead();
+    if (!current || this.isProcessingDeletion()) {
+      return;
+    }
+
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    this.isProcessingDeletion.set(true);
+
+    this.leadsService
+      .requestDeletion(current.id, this.deletionReason.trim())
+      .pipe(finalize(() => this.isProcessingDeletion.set(false)))
+      .subscribe({
+        next: (response) => {
+          this.applyLead(response.lead);
+          this.deletionReason = '';
+          const message = response.message || 'Lead deletion request submitted.';
+          this.actionSuccess.set(message);
+          this.toastService.success(message, 'Deletion Requested');
+        },
+        error: (error: HttpErrorResponse) => {
+          const message = extractApiErrorMessage(
+            error,
+            'Failed to submit deletion request.'
+          );
+          this.actionError.set(message);
+          this.toastService.error(message);
+        },
+      });
+  }
+
+  onCancelDeletionRequest(): void {
+    const current = this.lead();
+    if (!current || this.isProcessingDeletion()) {
+      return;
+    }
+
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    this.isProcessingDeletion.set(true);
+
+    this.leadsService
+      .cancelDeletionRequest(current.id)
+      .pipe(finalize(() => this.isProcessingDeletion.set(false)))
+      .subscribe({
+        next: (response) => {
+          this.applyLead(response.lead);
+          const message = response.message || 'Deletion request cancelled.';
+          this.actionSuccess.set(message);
+          this.toastService.info(message, 'Request Cancelled');
+        },
+        error: (error: HttpErrorResponse) => {
+          const message = extractApiErrorMessage(
+            error,
+            'Failed to cancel deletion request.'
+          );
+          this.actionError.set(message);
+          this.toastService.error(message);
+        },
+      });
+  }
+
+  onReviewDeletion(action: 'APPROVE' | 'REJECT'): void {
+    const current = this.lead();
+    if (!current || this.isProcessingDeletion()) {
+      return;
+    }
+
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    this.isProcessingDeletion.set(true);
+
+    this.leadsService
+      .reviewDeletionRequest(current.id, {
+        action,
+        reviewNote: this.reviewNote.trim(),
+      })
+      .pipe(finalize(() => this.isProcessingDeletion.set(false)))
+      .subscribe({
+        next: (response) => {
+          this.applyLead(response.lead);
+          this.reviewNote = '';
+          const message = response.message || 'Deletion request reviewed.';
+          this.actionSuccess.set(message);
+          this.toastService.success(
+            message,
+            action === 'APPROVE' ? 'Lead Soft-Deleted' : 'Request Rejected'
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          const message = extractApiErrorMessage(
+            error,
+            'Failed to review deletion request.'
+          );
+          this.actionError.set(message);
+          this.toastService.error(message);
+        },
+      });
+  }
+
+  onRestoreLead(): void {
+    const current = this.lead();
+    if (!current || this.isProcessingDeletion()) {
+      return;
+    }
+
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    this.isProcessingDeletion.set(true);
+
+    this.leadsService
+      .restoreLead(current.id)
+      .pipe(finalize(() => this.isProcessingDeletion.set(false)))
+      .subscribe({
+        next: (response) => {
+          this.applyLead(response.lead);
+          const message = response.message || 'Lead restored successfully.';
+          this.actionSuccess.set(message);
+          this.toastService.success(message, 'Lead Restored');
+        },
+        error: (error: HttpErrorResponse) => {
+          const message = extractApiErrorMessage(error, 'Failed to restore lead.');
+          this.actionError.set(message);
+          this.toastService.error(message);
+        },
+      });
   }
 
   formatUserRef(ref: LeadUserRef | string | null): string {

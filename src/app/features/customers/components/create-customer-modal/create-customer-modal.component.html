@@ -1,0 +1,146 @@
+<div class="modal-backdrop" (click)="onClose()">
+  <div
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-customer-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header">
+      <h2 id="create-customer-title">Create New Customer</h2>
+      <button type="button" class="close-btn" (click)="onClose()" aria-label="Close modal">
+        &times;
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="cust-name">Customer Name *</label>
+          <input
+            id="cust-name"
+            type="text"
+            formControlName="name"
+            placeholder="e.g. Ananya Iyer"
+            [class.is-invalid]="hasFieldError('name')"
+          />
+          @if (hasFieldError('name')) {
+            <span class="field-error">Customer name is required.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="cust-company">Company</label>
+          <input
+            id="cust-company"
+            type="text"
+            formControlName="company"
+            placeholder="e.g. Horizon Retail Pvt Ltd"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="cust-industry">Industry</label>
+          <input
+            id="cust-industry"
+            type="text"
+            formControlName="industry"
+            placeholder="e.g. Retail, SaaS, Finance"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="cust-status">Status</label>
+          <select id="cust-status" formControlName="status">
+            @for (st of statusOptions; track st) {
+              <option [value]="st">{{ st }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cust-email">Email</label>
+          <input
+            id="cust-email"
+            type="email"
+            formControlName="email"
+            placeholder="customer@company.com"
+            [class.is-invalid]="hasFieldError('email')"
+          />
+          @if (hasFieldError('email')) {
+            <span class="field-error">Please enter a valid email address.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="cust-phone">Phone</label>
+          <input
+            id="cust-phone"
+            type="text"
+            formControlName="phone"
+            placeholder="+91 9876543210"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="cust-alt-phone">Alternate Phone</label>
+          <input
+            id="cust-alt-phone"
+            type="text"
+            formControlName="alternatePhone"
+            placeholder="Optional"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="cust-address">Address</label>
+          <input
+            id="cust-address"
+            type="text"
+            formControlName="address"
+            placeholder="City, State / Address"
+          />
+        </div>
+
+        @if (isAdmin()) {
+          <div class="form-group full-width">
+            <label for="cust-assignee">Assign To (Admin Only)</label>
+            <select id="cust-assignee" formControlName="assignedTo">
+              <option value="">Self (Current Admin)</option>
+              @for (user of assignableUsers(); track user.id) {
+                <option [value]="user.id">
+                  {{ user.name }} (&#64;{{ user.username }} &middot; {{ user.role }})
+                </option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="form-group full-width">
+          <label for="cust-notes">Notes</label>
+          <textarea
+            id="cust-notes"
+            rows="3"
+            formControlName="notes"
+            placeholder="Account notes or preferences..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="onClose()" [disabled]="isSubmitting()">
+          Cancel
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Creating...' : 'Create Customer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

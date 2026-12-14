@@ -1,0 +1,77 @@
+<div class="modal-backdrop" (click)="onClose()">
+  <div
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="bulk-import-customers-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header">
+      <h2 id="bulk-import-customers-title">Bulk Import Customers (Admin Only)</h2>
+      <button type="button" class="close-btn" (click)="onClose()" aria-label="Close modal">
+        &times;
+      </button>
+    </div>
+
+    <div class="template-bar">
+      <span>Upload a <code>.csv</code> file or paste CSV / JSON rows below.</span>
+      <button type="button" class="btn-link" (click)="downloadTemplate()">
+        Download Sample CSV
+      </button>
+    </div>
+
+    <div class="file-row">
+      <input
+        type="file"
+        accept=".csv,text/csv,.json,application/json"
+        (change)="onFileSelected($event)"
+      />
+      @if (selectedFileName) {
+        <span class="file-name">Loaded: {{ selectedFileName }}</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="bulk-import-customers-textarea">CSV or JSON Data</label>
+      <textarea
+        id="bulk-import-customers-textarea"
+        rows="7"
+        [(ngModel)]="rawInputText"
+        (input)="parseInput()"
+        placeholder="name,company,industry,email,phone,status,notes"
+      ></textarea>
+      @if (parsedCustomers().length > 0 && !errorMessage()) {
+        <span class="parsed-count">
+          {{ parsedCustomers().length }} customer row(s) ready to validate &amp; import.
+        </span>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        <div>{{ errorMessage() }}</div>
+        @if (rowErrors().length > 0) {
+          <ul class="error-list">
+            @for (err of rowErrors(); track err.row) {
+              <li>Row {{ err.row }}: {{ err.message }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" (click)="onClose()" [disabled]="isSubmitting()">
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="isSubmitting() || parsedCustomers().length === 0"
+        (click)="onSubmit()"
+      >
+        {{ isSubmitting() ? 'Importing...' : 'Import Customers' }}
+      </button>
+    </div>
+  </div>
+</div>

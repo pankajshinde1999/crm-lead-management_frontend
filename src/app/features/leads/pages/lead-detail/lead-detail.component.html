@@ -143,6 +143,127 @@
           <p class="hint-text">Reassigning updates the lead's owner role level to match the new assignee.</p>
         </section>
       }
+
+      @if (current.isDeleted && isAdmin()) {
+        <section class="card full-span-card deleted-card">
+          <h2>Archived / Soft-Deleted Lead</h2>
+          <p class="hint-text">
+            This lead was soft-deleted
+            @if (current.deletedAt) {
+              on {{ current.deletedAt | date: 'medium' }}
+            }
+            @if (current.deletionRequest.reviewNote) {
+              &middot; Note: "{{ current.deletionRequest.reviewNote }}"
+            }
+          </p>
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="isProcessingDeletion()"
+            (click)="onRestoreLead()"
+          >
+            {{ isProcessingDeletion() ? 'Restoring...' : 'Restore Lead' }}
+          </button>
+        </section>
+      } @else if (canManageLead() || canCancelDeletionRequest() || isAdmin()) {
+        <section class="card full-span-card">
+          <h2>Deletion Request Workflow</h2>
+
+          @if (current.deletionRequest.status === 'PENDING') {
+            <div class="pending-box">
+              <p>
+                <strong>Pending Deletion Request</strong> submitted by
+                {{ formatUserRef(current.deletionRequest.requestedBy) }}
+                @if (current.deletionRequest.requestedAt) {
+                  on {{ current.deletionRequest.requestedAt | date: 'medium' }}
+                }
+              </p>
+              @if (current.deletionRequest.reason) {
+                <p class="reason-line">Reason: "{{ current.deletionRequest.reason }}"</p>
+              }
+
+              <div class="workflow-actions">
+                @if (canCancelDeletionRequest()) {
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    [disabled]="isProcessingDeletion()"
+                    (click)="onCancelDeletionRequest()"
+                  >
+                    {{ isProcessingDeletion() ? 'Processing...' : 'Cancel Deletion Request' }}
+                  </button>
+                }
+              </div>
+
+              @if (isAdmin()) {
+                <div class="admin-review-box">
+                  <label for="review-note">Admin Review Note (optional)</label>
+                  <div class="inline-action">
+                    <input
+                      id="review-note"
+                      type="text"
+                      [(ngModel)]="reviewNote"
+                      placeholder="Add approval or rejection note..."
+                      class="text-input"
+                    />
+                    <button
+                      type="button"
+                      class="btn-danger"
+                      [disabled]="isProcessingDeletion()"
+                      (click)="onReviewDeletion('APPROVE')"
+                    >
+                      Approve &amp; Soft Delete
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-secondary"
+                      [disabled]="isProcessingDeletion()"
+                      (click)="onReviewDeletion('REJECT')"
+                    >
+                      Reject Request
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            @if (
+              current.deletionRequest.status === 'REJECTED' ||
+              current.deletionRequest.status === 'CANCELLED'
+            ) {
+              <p class="hint-text last-status-note">
+                Last deletion request status: <strong>{{ current.deletionRequest.status }}</strong>
+                @if (current.deletionRequest.reviewNote) {
+                  &mdash; "{{ current.deletionRequest.reviewNote }}"
+                }
+              </p>
+            }
+
+            @if (canManageLead()) {
+              <div class="inline-action">
+                <input
+                  type="text"
+                  [(ngModel)]="deletionReason"
+                  placeholder="Optional reason for requesting deletion..."
+                  aria-label="Deletion reason"
+                  class="text-input"
+                />
+                <button
+                  type="button"
+                  class="btn-danger"
+                  [disabled]="isProcessingDeletion()"
+                  (click)="onRequestDeletion()"
+                >
+                  {{ isProcessingDeletion() ? 'Submitting...' : 'Request Deletion' }}
+                </button>
+              </div>
+              <p class="hint-text">
+                Deletion requires Admin approval before the lead is archived.
+              </p>
+            }
+          }
+        </section>
+      }
     </div>
 
     @if (isEditModalOpen()) {
