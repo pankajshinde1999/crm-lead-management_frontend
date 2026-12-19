@@ -113,7 +113,7 @@
             <button
               type="button"
               class="btn-primary"
-              (click)="restoreCustomer()"
+              (click)="openRestoreConfirm()"
               [disabled]="isRestoring()"
             >
               @if (isRestoring()) {
@@ -141,8 +141,8 @@
               <button
                 type="button"
                 class="btn-primary"
-                (click)="updateStatus()"
-                [disabled]="isUpdatingStatus()"
+                (click)="openStatusConfirm()"
+                [disabled]="isUpdatingStatus() || selectedStatus === current.status"
               >
                 @if (isUpdatingStatus()) {
                   Updating...
@@ -177,8 +177,8 @@
               <button
                 type="button"
                 class="btn-primary"
-                (click)="reassignCustomer()"
-                [disabled]="isReassigning() || !selectedAssigneeId"
+                (click)="openReassignConfirm()"
+                [disabled]="isReassigning() || isAssigneeUnchanged()"
               >
                 @if (isReassigning()) {
                   Reassigning...
@@ -198,41 +198,14 @@
               creator can delete a customer. Admin can restore deleted customers later.
             </p>
 
-            @if (!isConfirmingDelete()) {
-              <button
-                type="button"
-                class="btn-danger"
-                (click)="startDeleteConfirmation()"
-              >
-                Delete Customer
-              </button>
-            } @else {
-              <div class="confirm-box">
-                <p>Are you sure you want to delete <strong>{{ current.name }}</strong>?</p>
-                <div class="confirm-actions">
-                  <button
-                    type="button"
-                    class="btn-danger"
-                    (click)="confirmSoftDelete()"
-                    [disabled]="isDeleting()"
-                  >
-                    @if (isDeleting()) {
-                      Deleting...
-                    } @else {
-                      Confirm Delete
-                    }
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-secondary"
-                    (click)="cancelDeleteConfirmation()"
-                    [disabled]="isDeleting()"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            }
+            <button
+              type="button"
+              class="btn-danger"
+              (click)="openDeleteConfirm()"
+              [disabled]="isDeleting()"
+            >
+              {{ isDeleting() ? 'Deleting...' : 'Delete Customer' }}
+            </button>
           </section>
         }
       }
@@ -245,5 +218,16 @@
     [customer]="current"
     (closed)="closeEditModal()"
     (updated)="onCustomerUpdated($event)"
+  />
+}
+
+@if (pendingConfirm(); as dialog) {
+  <app-confirm-dialog
+    [title]="dialog.title"
+    [message]="dialog.message"
+    [confirmLabel]="dialog.confirmLabel"
+    [variant]="dialog.variant"
+    (confirmed)="confirmPendingAction()"
+    (cancelled)="cancelConfirm()"
   />
 }

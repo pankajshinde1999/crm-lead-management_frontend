@@ -1,0 +1,211 @@
+<section class="task-detail-page">
+  <div class="top-nav">
+    <a routerLink="/tasks" class="back-link">&larr; Back to Tasks</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="card state-box">Loading task details...</div>
+  } @else if (loadError()) {
+    <div class="error-banner" role="alert">
+      {{ loadError() }}
+    </div>
+  } @else if (task(); as current) {
+    <div class="detail-header">
+      <div>
+        <div class="title-row">
+          <h1>{{ current.title }}</h1>
+          <span class="status-badge" [attr.data-status]="current.status">{{ current.status }}</span>
+          <span class="priority-badge" [attr.data-priority]="current.priority">{{ current.priority }}</span>
+          @if (current.isDeleted) {
+            <span class="deleted-badge">DELETED</span>
+          }
+        </div>
+        <p class="subtitle">
+          Scope: {{ current.entityType === 'NONE' ? 'Standalone Task' : current.entityType }}
+          @if (current.dueDate) {
+            &middot; Due: {{ current.dueDate | date: 'medium' }}
+          }
+        </p>
+      </div>
+
+      <div class="header-actions">
+        @if (canCompleteTask()) {
+          <button
+            type="button"
+            class="btn-success"
+            (click)="markCompleted()"
+            [disabled]="isCompleting()"
+          >
+            {{ isCompleting() ? 'Completing...' : 'Mark as Completed' }}
+          </button>
+        }
+        @if (canEditTask()) {
+          <button type="button" class="btn-primary" (click)="openEditModal()">Edit Task</button>
+        }
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <section class="card">
+        <h2>Task Details</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Priority</dt>
+            <dd>{{ current.priority }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ current.status }}</dd>
+          </div>
+          <div>
+            <dt>Linked Record</dt>
+            <dd>
+              @if (current.entityType === 'NONE') {
+                Standalone
+              } @else if (current.linkedRecord) {
+                <a [routerLink]="getLinkedRoute(current)" class="record-link">
+                  {{ current.entityType }}: {{ current.linkedRecord.label }}
+                  @if (current.linkedRecord.company) {
+                    ({{ current.linkedRecord.company }})
+                  }
+                </a>
+              } @else {
+                {{ current.entityType }}: {{ current.entityId }}
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Due Date</dt>
+            <dd>{{ current.dueDate ? (current.dueDate | date: 'medium') : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Created By</dt>
+            <dd>{{ formatUserRef(current.createdBy) }}</dd>
+          </div>
+          <div>
+            <dt>Assigned To</dt>
+            <dd>{{ formatUserRef(current.assignedTo) }}</dd>
+          </div>
+          @if (current.completedAt) {
+            <div>
+              <dt>Completed At</dt>
+              <dd>{{ current.completedAt | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Completed By</dt>
+              <dd>{{ formatUserRef(current.completedBy) }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Description &amp; Permissions</h2>
+        <p class="desc-text">{{ current.description || 'No description provided.' }}</p>
+
+        @if (!current.isDeleted && canEditTask() && !canCompleteTask() && current.status !== 'COMPLETED') {
+          <p class="hint-text">
+            Note: Only Admin or the assigned user can mark this task as completed.
+          </p>
+        }
+        @if (!current.isDeleted && canEditTask() && !canDeleteTask()) {
+          <p class="hint-text">
+            Note: As an assigned user, you can edit and complete this task. Deleting is restricted
+            to Admin or the user who created it.
+          </p>
+        }
+      </section>
+
+      @if (current.isDeleted) {
+        <section class="card full-span-card deleted-card">
+          <h2>Deleted Task</h2>
+          <p class="hint-text">
+            This task was soft-deleted on {{ current.deletedAt | date: 'medium' }}.
+          </p>
+          @if (isAdmin()) {
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="restoreTask()"
+              [disabled]="isRestoring()"
+            >
+              {{ isRestoring() ? 'Restoring...' : 'Restore Task' }}
+            </button>
+          }
+        </section>
+      } @else {
+        @if (isAdmin()) {
+          <section class="card">
+            <h2>Reassign Task (Admin Only)</h2>
+            <div class="inline-action">
+              <select
+                [(ngModel)]="selectedAssigneeId"
+                name="assigneeSelect"
+                aria-label="Assign task to user"
+              >
+                <option value="" disabled>Select user</option>
+                @for (u of assignableUsers(); track u.id) {
+                  <option [value]="u.id">{{ u.name }} (@{{ u.username }})</option>
+                }
+              </select>
+              <button
+                type="button"
+                class="btn-primary"
+                (click)="reassignTask()"
+                [disabled]="isReassigning() || !selectedAssigneeId"
+              >
+                {{ isReassigning() ? 'Reassigning...' : 'Reassign' }}
+              </button>
+            </div>
+          </section>
+        }
+
+        @if (canDeleteTask()) {
+          <section class="card full-span-card danger-card">
+            <h2>Delete Task</h2>
+            <p class="hint-text">
+              Soft-deleting hides this task from active lists. Only Admin or the task creator can
+              delete a task. Admin can restore deleted tasks later.
+            </p>
+
+            @if (!isConfirmingDelete()) {
+              <button type="button" class="btn-danger" (click)="startDeleteConfirmation()">
+                Delete Task
+              </button>
+            } @else {
+              <div class="confirm-box">
+                <p>Are you sure you want to delete <strong>{{ current.title }}</strong>?</p>
+                <div class="confirm-actions">
+                  <button
+                    type="button"
+                    class="btn-danger"
+                    (click)="confirmSoftDelete()"
+                    [disabled]="isDeleting()"
+                  >
+                    {{ isDeleting() ? 'Deleting...' : 'Confirm Delete' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="cancelDeleteConfirmation()"
+                    [disabled]="isDeleting()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      }
+    </div>
+  }
+</section>
+
+@if (isEditModalOpen() && task(); as current) {
+  <app-edit-task-modal
+    [task]="current"
+    (closed)="closeEditModal()"
+    (updated)="onTaskUpdated($event)"
+  />
+}

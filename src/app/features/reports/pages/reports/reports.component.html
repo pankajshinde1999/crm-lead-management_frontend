@@ -1,0 +1,257 @@
+<section class="reports-page">
+  <div class="page-header">
+    <div>
+      <h1>Reports</h1>
+      <p>
+        @if (isAdmin()) {
+          Organization-wide CRM reports and CSV exports across all users
+        } @else {
+          Personal CRM reports and CSV exports scoped to your own/assigned records
+        }
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="isExporting()"
+      (click)="openExportConfirm()"
+    >
+      {{ isExporting() ? 'Exporting...' : 'Export CSV' }}
+    </button>
+  </div>
+
+  <div class="category-tabs" role="tablist" aria-label="Report categories">
+    @for (cat of categories; track cat.id) {
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeCategory() === cat.id"
+        [attr.aria-selected]="activeCategory() === cat.id"
+        (click)="selectCategory(cat.id)"
+      >
+        {{ cat.label }}
+      </button>
+    }
+  </div>
+
+  <form class="filters-bar" (ngSubmit)="loadReport()">
+    <div class="date-field">
+      <label for="rep-date-from">From</label>
+      <input id="rep-date-from" type="date" name="dateFrom" [(ngModel)]="dateFrom" />
+    </div>
+    <div class="date-field">
+      <label for="rep-date-to">To</label>
+      <input id="rep-date-to" type="date" name="dateTo" [(ngModel)]="dateTo" />
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Apply Dates</button>
+      <button type="button" class="btn-secondary" (click)="resetDates()">Reset</button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadReport()">Retry</button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="card state-box">Generating report...</div>
+  } @else if (report(); as rep) {
+    <div class="summary-grid">
+      @for (metric of summaryEntries(); track metric.label) {
+        <div class="summary-card">
+          <span class="metric-label">{{ metric.label }}</span>
+          <strong class="metric-value">{{ metric.value | number: '1.0-0' }}</strong>
+        </div>
+      }
+    </div>
+
+    @if (breakdownSections().length > 0) {
+      <div class="breakdown-grid">
+        @for (section of breakdownSections(); track section.title) {
+          <section class="card">
+            <h2>{{ section.title }}</h2>
+            <div class="pill-list">
+              @for (item of section.items; track item.name) {
+                <span class="breakdown-pill">
+                  <span>{{ item.name }}</span>
+                  <strong>{{ item.count }}</strong>
+                </span>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+
+    <div class="table-card">
+      @if (rep.rows.length === 0) {
+        <div class="state-box">No records matched this report filter.</div>
+      } @else {
+        <div class="table-responsive">
+          @switch (rep.category) {
+            @case ('leads') {
+              <table>
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Company</th>
+                    <th>Contact</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th>Est. Value</th>
+                    <th>Assigned To</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rep.rows; track row['id']) {
+                    <tr>
+                      <td class="strong">{{ asText(row, 'title') }}</td>
+                      <td>{{ asText(row, 'company') }}</td>
+                      <td>{{ asText(row, 'contactName') }}</td>
+                      <td>{{ asText(row, 'source') }}</td>
+                      <td>{{ asText(row, 'status') }}</td>
+                      <td class="mono">{{ asNumber(row, 'estimatedValue') | number: '1.0-0' }}</td>
+                      <td>{{ asText(row, 'assignedTo') }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @case ('customers') {
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Company</th>
+                    <th>Industry</th>
+                    <th>Status</th>
+                    <th>Assigned To</th>
+                    <th>Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rep.rows; track row['id']) {
+                    <tr>
+                      <td class="strong">{{ asText(row, 'name') }}</td>
+                      <td>{{ asText(row, 'company') }}</td>
+                      <td>{{ asText(row, 'industry') }}</td>
+                      <td>{{ asText(row, 'status') }}</td>
+                      <td>{{ asText(row, 'assignedTo') }}</td>
+                      <td>{{ asDateValue(row, 'createdAt') | date: 'mediumDate' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @case ('follow-ups') {
+              <table>
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Record Type</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Scheduled</th>
+                    <th>Assigned To</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rep.rows; track row['id']) {
+                    <tr>
+                      <td class="strong">{{ asText(row, 'title') }}</td>
+                      <td>{{ asText(row, 'entityType') }}</td>
+                      <td>{{ asText(row, 'followUpType') }}</td>
+                      <td>{{ asText(row, 'status') }}</td>
+                      <td>{{ asDateValue(row, 'scheduledAt') | date: 'medium' }}</td>
+                      <td>{{ asText(row, 'assignedTo') }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @case ('tasks') {
+              <table>
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Scope</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Due Date</th>
+                    <th>Assigned To</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rep.rows; track row['id']) {
+                    <tr>
+                      <td class="strong">{{ asText(row, 'title') }}</td>
+                      <td>{{ asText(row, 'entityType') }}</td>
+                      <td>{{ asText(row, 'priority') }}</td>
+                      <td>{{ asText(row, 'status') }}</td>
+                      <td>
+                        {{ asDateValue(row, 'dueDate') ? (asDateValue(row, 'dueDate') | date: 'mediumDate') : '—' }}
+                      </td>
+                      <td>{{ asText(row, 'assignedTo') }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @case ('performance') {
+              <table>
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Leads Assigned</th>
+                    <th>Leads Won</th>
+                    <th>Won Value</th>
+                    <th>Customers</th>
+                    <th>Follow-ups Done</th>
+                    <th>Tasks Done</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rep.rows; track row['id']) {
+                    <tr>
+                      <td class="strong">
+                        {{ asText(row, 'name') }} (&#64;{{ asText(row, 'username') }})
+                      </td>
+                      <td>{{ asText(row, 'role') }}</td>
+                      <td>{{ asNumber(row, 'leadsAssigned') }}</td>
+                      <td>{{ asNumber(row, 'leadsWon') }}</td>
+                      <td class="mono">{{ asNumber(row, 'wonValue') | number: '1.0-0' }}</td>
+                      <td>{{ asNumber(row, 'customersAssigned') }}</td>
+                      <td>{{ asNumber(row, 'followUpsCompleted') }}</td>
+                      <td>{{ asNumber(row, 'tasksCompleted') }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (isExportConfirmOpen()) {
+    <app-confirm-dialog
+      title="Confirm Report CSV Export"
+      [message]="
+        'Export the ' +
+        activeCategory() +
+        ' report (' +
+        (report()?.rows?.length ?? 0) +
+        ' row(s)) to CSV?'
+      "
+      confirmLabel="Yes, Export CSV"
+      (confirmed)="confirmExportCsv()"
+      (cancelled)="cancelExportConfirm()"
+    />
+  }
+</section>

@@ -1,0 +1,76 @@
+<div class="modal-backdrop" (click)="onClose()">
+  <div
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="edit-task-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header">
+      <h2 id="edit-task-title">Edit Task</h2>
+      <button type="button" class="close-btn" (click)="onClose()" aria-label="Close modal">
+        &times;
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="edit-task-title-input">Task Title *</label>
+          <input
+            id="edit-task-title-input"
+            type="text"
+            formControlName="title"
+            [class.is-invalid]="hasFieldError('title')"
+          />
+          @if (hasFieldError('title')) {
+            <span class="field-error">Task title is required.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="edit-task-priority">Priority</label>
+          <select id="edit-task-priority" formControlName="priority">
+            @for (p of priorityOptions; track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-task-status">Status</label>
+          <select id="edit-task-status" formControlName="status">
+            @for (st of allowedStatuses(); track st) {
+              <option [value]="st">{{ st }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="edit-task-due">Due Date &amp; Time</label>
+          <input id="edit-task-due" type="datetime-local" formControlName="dueDate" />
+        </div>
+
+        <div class="form-group full-width">
+          <label for="edit-task-desc">Description</label>
+          <textarea id="edit-task-desc" rows="3" formControlName="description"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="onClose()" [disabled]="isSubmitting()">
+          Cancel
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Saving...' : 'Save Changes' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -8,10 +8,18 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { extractApiErrorMessage } from '../../../../core/utils/http-error.util';
 import { matchFieldsValidator } from '../../../../core/utils/password-validators.util';
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+
+interface ProfileConfirmDialog {
+  type: 'PROFILE' | 'PASSWORD';
+  title: string;
+  message: string;
+  confirmLabel: string;
+}
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ConfirmDialogComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -33,6 +41,7 @@ export class ProfileComponent implements OnInit {
   readonly showPasswords = signal(false);
   readonly passwordError = signal<string | null>(null);
   readonly passwordSuccess = signal<string | null>(null);
+  readonly pendingConfirm = signal<ProfileConfirmDialog | null>(null);
 
   readonly profileForm = this.fb.nonNullable.group({
     name: ['', [Validators.required]],
@@ -72,6 +81,50 @@ export class ProfileComponent implements OnInit {
           );
         },
       });
+  }
+
+  openSaveProfileConfirm(): void {
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'PROFILE',
+      title: 'Confirm Profile Update',
+      message: 'Save changes to your profile details and notification preferences?',
+      confirmLabel: 'Yes, Save Profile',
+    });
+  }
+
+  openChangePasswordConfirm(): void {
+    if (this.passwordForm.invalid) {
+      this.passwordForm.markAllAsTouched();
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'PASSWORD',
+      title: 'Confirm Password Change',
+      message: 'Are you sure you want to update your account password?',
+      confirmLabel: 'Yes, Change Password',
+    });
+  }
+
+  cancelConfirm(): void {
+    this.pendingConfirm.set(null);
+  }
+
+  confirmPendingAction(): void {
+    const dialog = this.pendingConfirm();
+    if (!dialog) {
+      return;
+    }
+    this.pendingConfirm.set(null);
+
+    if (dialog.type === 'PROFILE') {
+      this.onSaveProfile();
+    } else {
+      this.onChangePassword();
+    }
   }
 
   onSaveProfile(): void {

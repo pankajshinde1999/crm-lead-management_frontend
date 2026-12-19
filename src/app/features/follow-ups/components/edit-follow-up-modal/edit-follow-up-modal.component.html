@@ -1,0 +1,89 @@
+<div class="modal-backdrop" (click)="onClose()">
+  <div
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="edit-followup-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header">
+      <h2 id="edit-followup-title">Edit Follow-up</h2>
+      <button type="button" class="close-btn" (click)="onClose()" aria-label="Close modal">
+        &times;
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="edit-fu-title">Title *</label>
+          <input
+            id="edit-fu-title"
+            type="text"
+            formControlName="title"
+            [class.is-invalid]="hasFieldError('title')"
+          />
+          @if (hasFieldError('title')) {
+            <span class="field-error">Title is required.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="edit-fu-type">Type</label>
+          <select id="edit-fu-type" formControlName="followUpType">
+            @for (type of followUpTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-fu-status">Status</label>
+          <select id="edit-fu-status" formControlName="status">
+            @for (st of statusOptions; track st) {
+              <option [value]="st">{{ st }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="edit-fu-scheduled">Scheduled Date &amp; Time *</label>
+          <input
+            id="edit-fu-scheduled"
+            type="datetime-local"
+            formControlName="scheduledAt"
+            [class.is-invalid]="hasFieldError('scheduledAt')"
+          />
+          @if (hasFieldError('scheduledAt')) {
+            <span class="field-error">Scheduled date and time are required.</span>
+          }
+        </div>
+
+        <div class="form-group full-width">
+          <label for="edit-fu-notes">Notes</label>
+          <textarea id="edit-fu-notes" rows="3" formControlName="notes"></textarea>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="edit-fu-outcome">Outcome / Summary</label>
+          <textarea id="edit-fu-outcome" rows="2" formControlName="outcome"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="onClose()" [disabled]="isSubmitting()">
+          Cancel
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Saving...' : 'Save Changes' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

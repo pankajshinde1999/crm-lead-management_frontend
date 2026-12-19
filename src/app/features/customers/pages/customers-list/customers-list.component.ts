@@ -24,6 +24,16 @@ import {
 } from '../../../../core/utils/file-download.util';
 import { CreateCustomerModalComponent } from '../../components/create-customer-modal/create-customer-modal.component';
 import { BulkImportCustomersModalComponent } from '../../components/bulk-import-customers-modal/bulk-import-customers-modal.component';
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+
+interface CustomersListConfirmDialog {
+  type: 'EXPORT' | 'RESTORE' | 'BULK_UPDATE' | 'BULK_DELETE';
+  title: string;
+  message: string;
+  confirmLabel: string;
+  variant: 'primary' | 'danger';
+  customer?: CustomerItem;
+}
 
 @Component({
   selector: 'app-customers-list',
@@ -33,6 +43,7 @@ import { BulkImportCustomersModalComponent } from '../../components/bulk-import-
     RouterLink,
     CreateCustomerModalComponent,
     BulkImportCustomersModalComponent,
+    ConfirmDialogComponent,
   ],
   templateUrl: './customers-list.component.html',
   styleUrl: './customers-list.component.scss',
@@ -63,6 +74,7 @@ export class CustomersListComponent implements OnInit {
   readonly isExporting = signal(false);
   readonly isBulkProcessing = signal(false);
   readonly restoringId = signal<string | null>(null);
+  readonly pendingConfirm = signal<CustomersListConfirmDialog | null>(null);
   readonly selectedCustomerIds = signal<string[]>([]);
   readonly assignableUsers = signal<UserItem[]>([]);
 
@@ -165,6 +177,97 @@ export class CustomersListComponent implements OnInit {
     this.toastService.success(message, 'Customer Created');
     this.currentPage = 1;
     this.loadCustomers();
+  }
+
+  openExportConfirm(): void {
+    if (this.isExporting()) {
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'EXPORT',
+      title: 'Confirm Customers CSV Export',
+      message: `Export the currently filtered customers (${this.pagination().total} matching record(s)) to a CSV file?`,
+      confirmLabel: 'Yes, Export CSV',
+      variant: 'primary',
+    });
+  }
+
+  openRestoreConfirm(customer: CustomerItem): void {
+    if (this.restoringId()) {
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'RESTORE',
+      title: 'Confirm Customer Restore',
+      message: `Restore deleted customer "${customer.name}" so it returns to active views?`,
+      confirmLabel: 'Yes, Restore',
+      variant: 'primary',
+      customer,
+    });
+  }
+
+  openBulkUpdateConfirm(): void {
+    const customerIds = this.selectedCustomerIds();
+    if (customerIds.length === 0 || this.isBulkProcessing()) {
+      return;
+    }
+    if (!this.bulkStatus && !this.bulkIndustry.trim() && !this.bulkAssignedTo) {
+      this.toastService.warning(
+        'Select a Status, enter an Industry, or pick an Assignee to apply bulk update.',
+        'Nothing Selected'
+      );
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'BULK_UPDATE',
+      title: 'Confirm Bulk Customer Update',
+      message: `Apply the selected bulk updates to ${customerIds.length} selected customer(s)?`,
+      confirmLabel: 'Yes, Update Selected',
+      variant: 'primary',
+    });
+  }
+
+  openBulkDeleteConfirm(): void {
+    const customerIds = this.selectedCustomerIds();
+    if (customerIds.length === 0 || this.isBulkProcessing()) {
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'BULK_DELETE',
+      title: 'Confirm Bulk Soft Delete',
+      message: `Soft-delete ${customerIds.length} selected customer(s)? Admins can restore them later.`,
+      confirmLabel: 'Yes, Soft-Delete',
+      variant: 'danger',
+    });
+  }
+
+  cancelConfirm(): void {
+    this.pendingConfirm.set(null);
+  }
+
+  confirmPendingAction(): void {
+    const dialog = this.pendingConfirm();
+    if (!dialog) {
+      return;
+    }
+    this.pendingConfirm.set(null);
+
+    switch (dialog.type) {
+      case 'EXPORT':
+        this.onExportCsv();
+        break;
+      case 'RESTORE':
+        if (dialog.customer) {
+          this.restoreCustomer(dialog.customer);
+        }
+        break;
+      case 'BULK_UPDATE':
+        this.onBulkUpdate();
+        break;
+      case 'BULK_DELETE':
+        this.onBulkDelete();
+        break;
+    }
   }
 
   restoreCustomer(customer: CustomerItem): void {
@@ -318,13 +421,6 @@ export class CustomersListComponent implements OnInit {
   onBulkDelete(): void {
     const customerIds = this.selectedCustomerIds();
     if (customerIds.length === 0 || this.isBulkProcessing()) {
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Soft-delete ${customerIds.length} selected customer(s)? Admins can restore them later.`
-    );
-    if (!confirmed) {
       return;
     }
 

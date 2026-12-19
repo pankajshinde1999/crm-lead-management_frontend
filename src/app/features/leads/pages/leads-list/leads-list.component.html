@@ -20,7 +20,7 @@
         type="button"
         class="btn-secondary"
         [disabled]="isExporting()"
-        (click)="onExportCsv()"
+        (click)="openExportConfirm()"
       >
         {{ isExporting() ? 'Exporting...' : 'Export CSV' }}
       </button>
@@ -308,5 +308,47 @@
       (closed)="closeBulkImportModal()"
       (imported)="onBulkImported($event)"
     />
+  }
+
+  @if (isExportConfirmOpen()) {
+    <div class="confirm-modal-backdrop" (click)="cancelExportConfirm()">
+      <div
+        class="confirm-modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leads-export-confirm-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="confirm-modal-header">
+          <h2 id="leads-export-confirm-title">Confirm Leads CSV Export</h2>
+          <button
+            type="button"
+            class="confirm-close-btn"
+            (click)="cancelExportConfirm()"
+            aria-label="Close confirmation dialog"
+          >
+            &times;
+          </button>
+        </div>
+
+        <p class="confirm-modal-text">
+          Export the currently filtered leads ({{ pagination().total }} matching record(s)) to a
+          CSV file?
+          @if (!isAdmin()) {
+            Sensitive contact fields will be marked <strong>[RESTRICTED]</strong> for peer leads you
+            did not create and are not assigned to.
+          }
+        </p>
+
+        <div class="confirm-modal-actions">
+          <button type="button" class="btn-secondary" (click)="cancelExportConfirm()">
+            Cancel
+          </button>
+          <button type="button" class="btn-primary" (click)="confirmExportCsv()">
+            Yes, Export CSV
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </section>

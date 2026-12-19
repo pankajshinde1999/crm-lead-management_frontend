@@ -1,0 +1,127 @@
+<div class="modal-backdrop" (click)="onClose()">
+  <div
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-task-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header">
+      <h2 id="create-task-title">Create New Task</h2>
+      <button type="button" class="close-btn" (click)="onClose()" aria-label="Close modal">
+        &times;
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="task-title">Task Title *</label>
+          <input
+            id="task-title"
+            type="text"
+            formControlName="title"
+            placeholder="e.g. Send revised contract PDF"
+            [class.is-invalid]="hasFieldError('title')"
+          />
+          @if (hasFieldError('title')) {
+            <span class="field-error">Task title is required.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="task-entity-type">Link To</label>
+          <select
+            id="task-entity-type"
+            formControlName="entityType"
+            (change)="onEntityTypeChanged(form.controls.entityType.value)"
+          >
+            <option value="NONE">Standalone (No Link)</option>
+            <option value="LEAD">Lead</option>
+            <option value="CUSTOMER">Customer</option>
+          </select>
+        </div>
+
+        @if (selectedEntityType() !== 'NONE') {
+          <div class="form-group">
+            <label for="task-entity-id">
+              Select {{ selectedEntityType() === 'LEAD' ? 'Lead' : 'Customer' }} *
+            </label>
+            <select
+              id="task-entity-id"
+              formControlName="entityId"
+              [class.is-invalid]="hasFieldError('entityId')"
+            >
+              <option value="">
+                @if (isLoadingOptions()) {
+                  Loading...
+                } @else if (activeEntityOptions().length === 0) {
+                  No authorized records available
+                } @else {
+                  Select a {{ selectedEntityType().toLowerCase() }}
+                }
+              </option>
+              @for (opt of activeEntityOptions(); track opt.id) {
+                <option [value]="opt.id">{{ opt.label }}</option>
+              }
+            </select>
+            @if (hasFieldError('entityId')) {
+              <span class="field-error">Please select a linked record.</span>
+            }
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="task-priority">Priority</label>
+          <select id="task-priority" formControlName="priority">
+            @for (p of priorityOptions; track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="task-due-date">Due Date &amp; Time (Optional)</label>
+          <input id="task-due-date" type="datetime-local" formControlName="dueDate" />
+        </div>
+
+        @if (isAdmin()) {
+          <div class="form-group full-width">
+            <label for="task-assigned">Assign To (Admin Only — defaults to you)</label>
+            <select id="task-assigned" formControlName="assignedTo">
+              <option value="">Assign to myself</option>
+              @for (u of assignableUsers(); track u.id) {
+                <option [value]="u.id">{{ u.name }} (@{{ u.username }} &middot; {{ u.role }})</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="form-group full-width">
+          <label for="task-description">Description</label>
+          <textarea
+            id="task-description"
+            rows="3"
+            formControlName="description"
+            placeholder="Task details or checklist..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="onClose()" [disabled]="isSubmitting()">
+          Cancel
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Creating...' : 'Create Task' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

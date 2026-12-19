@@ -1,0 +1,203 @@
+<section class="follow-ups-page">
+  <div class="page-header">
+    <div>
+      <h1>Follow-ups</h1>
+      <p>
+        @if (isAdmin()) {
+          Viewing all scheduled follow-ups across Leads and Customers
+        } @else {
+          Viewing follow-ups created by or assigned to you
+        }
+      </p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateModal()">
+      + Schedule Follow-up
+    </button>
+  </div>
+
+  <form class="filters-bar" (ngSubmit)="applyFilters()">
+    <input
+      type="text"
+      name="search"
+      [(ngModel)]="searchTerm"
+      placeholder="Search by title, notes, or outcome..."
+      class="filter-input"
+    />
+
+    <select
+      name="entityType"
+      [(ngModel)]="selectedEntityType"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Records</option>
+      @for (et of entityTypeOptions; track et) {
+        <option [value]="et">{{ et }}</option>
+      }
+    </select>
+
+    <select
+      name="followUpType"
+      [(ngModel)]="selectedType"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Types</option>
+      @for (ft of typeOptions; track ft) {
+        <option [value]="ft">{{ ft }}</option>
+      }
+    </select>
+
+    <select
+      name="status"
+      [(ngModel)]="selectedStatus"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Statuses</option>
+      @for (st of statusOptions; track st) {
+        <option [value]="st">{{ st }}</option>
+      }
+    </select>
+
+    @if (isAdmin()) {
+      <label class="checkbox-filter">
+        <input
+          type="checkbox"
+          name="includeDeleted"
+          [(ngModel)]="includeDeleted"
+          (change)="applyFilters()"
+        />
+        <span>Show Deleted</span>
+      </label>
+    }
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Search</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadFollowUps()">Retry</button>
+    </div>
+  }
+
+  <div class="table-card">
+    @if (isLoading()) {
+      <div class="state-box">Loading follow-ups...</div>
+    } @else if (followUps().length === 0) {
+      <div class="state-box">No follow-ups found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Follow-up</th>
+              <th>Linked Record</th>
+              <th>Type</th>
+              <th>Scheduled</th>
+              <th>Status</th>
+              <th>Assigned To</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of followUps(); track item.id) {
+              <tr>
+                <td>
+                  <div class="title-cell">
+                    <a [routerLink]="['/follow-ups', item.id]" class="item-link">
+                      {{ item.title }}
+                    </a>
+                    @if (item.isDeleted) {
+                      <span class="deleted-pill">Deleted</span>
+                    }
+                  </div>
+                  @if (item.notes) {
+                    <div class="sub-text">{{ item.notes }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="entity-pill">{{ item.entityType }}</span>
+                  @if (item.linkedRecord) {
+                    <a [routerLink]="getLinkedRoute(item)" class="linked-name">
+                      {{ item.linkedRecord.label }}
+                    </a>
+                  } @else {
+                    <span class="sub-text">{{ item.entityId }}</span>
+                  }
+                </td>
+                <td>{{ item.followUpType }}</td>
+                <td>{{ item.scheduledAt | date: 'medium' }}</td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="item.status">
+                    {{ item.status }}
+                  </span>
+                </td>
+                <td>{{ formatUserRef(item.assignedTo) }}</td>
+                <td class="actions-cell">
+                  <a [routerLink]="['/follow-ups', item.id]" class="action-link">View</a>
+                  @if (!item.isDeleted && item.status !== 'COMPLETED') {
+                    <button
+                      type="button"
+                      class="btn-complete-sm"
+                      [disabled]="completingId() === item.id"
+                      (click)="completeFollowUp(item)"
+                    >
+                      {{ completingId() === item.id ? 'Saving...' : 'Complete' }}
+                    </button>
+                  }
+                  @if (isAdmin() && item.isDeleted) {
+                    <button
+                      type="button"
+                      class="btn-restore-sm"
+                      [disabled]="restoringId() === item.id"
+                      (click)="restoreFollowUp(item)"
+                    >
+                      {{ restoringId() === item.id ? 'Restoring...' : 'Restore' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Showing page {{ pagination().page }} of {{ pagination().totalPages }}
+          ({{ pagination().total }} total)
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (isCreateModalOpen()) {
+    <app-create-follow-up-modal
+      (closed)="closeCreateModal()"
+      (created)="onFollowUpCreated($event)"
+    />
+  }
+</section>

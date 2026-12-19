@@ -1,0 +1,211 @@
+<section class="tasks-page">
+  <div class="page-header">
+    <div>
+      <h1>Tasks</h1>
+      <p>
+        @if (isAdmin()) {
+          Viewing all CRM tasks across users
+        } @else {
+          Viewing tasks created by or assigned to you
+        }
+      </p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateModal()">
+      + Create Task
+    </button>
+  </div>
+
+  <form class="filters-bar" (ngSubmit)="applyFilters()">
+    <input
+      type="text"
+      name="search"
+      [(ngModel)]="searchTerm"
+      placeholder="Search by task title or description..."
+      class="filter-input"
+    />
+
+    <select
+      name="entityType"
+      [(ngModel)]="selectedEntityType"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Scopes</option>
+      @for (et of entityTypeOptions; track et) {
+        <option [value]="et">{{ et === 'NONE' ? 'Standalone' : et }}</option>
+      }
+    </select>
+
+    <select
+      name="priority"
+      [(ngModel)]="selectedPriority"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Priorities</option>
+      @for (p of priorityOptions; track p) {
+        <option [value]="p">{{ p }}</option>
+      }
+    </select>
+
+    <select
+      name="status"
+      [(ngModel)]="selectedStatus"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Statuses</option>
+      @for (st of statusOptions; track st) {
+        <option [value]="st">{{ st }}</option>
+      }
+    </select>
+
+    @if (isAdmin()) {
+      <label class="checkbox-filter">
+        <input
+          type="checkbox"
+          name="includeDeleted"
+          [(ngModel)]="includeDeleted"
+          (change)="applyFilters()"
+        />
+        <span>Show Deleted</span>
+      </label>
+    }
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Search</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadTasks()">Retry</button>
+    </div>
+  }
+
+  <div class="table-card">
+    @if (isLoading()) {
+      <div class="state-box">Loading tasks...</div>
+    } @else if (tasks().length === 0) {
+      <div class="state-box">No tasks found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Linked Record</th>
+              <th>Priority</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Assigned To</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of tasks(); track task.id) {
+              <tr>
+                <td>
+                  <div class="title-cell">
+                    <a [routerLink]="['/tasks', task.id]" class="item-link">
+                      {{ task.title }}
+                    </a>
+                    @if (task.isDeleted) {
+                      <span class="deleted-pill">Deleted</span>
+                    }
+                  </div>
+                  @if (task.description) {
+                    <div class="sub-text">{{ task.description }}</div>
+                  }
+                </td>
+                <td>
+                  @if (task.entityType === 'NONE') {
+                    <span class="sub-text">Standalone</span>
+                  } @else {
+                    <span class="entity-pill">{{ task.entityType }}</span>
+                    @if (task.linkedRecord) {
+                      <a [routerLink]="getLinkedRoute(task)" class="linked-name">
+                        {{ task.linkedRecord.label }}
+                      </a>
+                    } @else {
+                      <span class="sub-text">{{ task.entityId }}</span>
+                    }
+                  }
+                </td>
+                <td>
+                  <span class="priority-badge" [attr.data-priority]="task.priority">
+                    {{ task.priority }}
+                  </span>
+                </td>
+                <td>{{ task.dueDate ? (task.dueDate | date: 'mediumDate') : '—' }}</td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="task.status">
+                    {{ task.status }}
+                  </span>
+                </td>
+                <td>{{ formatUserRef(task.assignedTo) }}</td>
+                <td class="actions-cell">
+                  <a [routerLink]="['/tasks', task.id]" class="action-link">View</a>
+                  @if (canCompleteTask(task)) {
+                    <button
+                      type="button"
+                      class="btn-complete-sm"
+                      [disabled]="completingId() === task.id"
+                      (click)="completeTask(task)"
+                    >
+                      {{ completingId() === task.id ? 'Saving...' : 'Complete' }}
+                    </button>
+                  }
+                  @if (isAdmin() && task.isDeleted) {
+                    <button
+                      type="button"
+                      class="btn-restore-sm"
+                      [disabled]="restoringId() === task.id"
+                      (click)="restoreTask(task)"
+                    >
+                      {{ restoringId() === task.id ? 'Restoring...' : 'Restore' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Showing page {{ pagination().page }} of {{ pagination().totalPages }}
+          ({{ pagination().total }} total)
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (isCreateModalOpen()) {
+    <app-create-task-modal
+      (closed)="closeCreateModal()"
+      (created)="onTaskCreated($event)"
+    />
+  }
+</section>

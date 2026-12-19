@@ -1,0 +1,218 @@
+<section class="follow-up-detail-page">
+  <div class="top-nav">
+    <a routerLink="/follow-ups" class="back-link">&larr; Back to Follow-ups</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="card state-box">Loading follow-up details...</div>
+  } @else if (loadError()) {
+    <div class="error-banner" role="alert">
+      {{ loadError() }}
+    </div>
+  } @else if (followUp(); as current) {
+    <div class="detail-header">
+      <div>
+        <div class="title-row">
+          <h1>{{ current.title }}</h1>
+          <span class="status-badge" [attr.data-status]="current.status">{{ current.status }}</span>
+          @if (current.isDeleted) {
+            <span class="deleted-badge">DELETED</span>
+          }
+        </div>
+        <p class="subtitle">
+          {{ current.followUpType }} &middot; Scheduled: {{ current.scheduledAt | date: 'medium' }}
+        </p>
+      </div>
+
+      @if (canManageFollowUp()) {
+        <button type="button" class="btn-primary" (click)="openEditModal()">Edit Follow-up</button>
+      }
+    </div>
+
+    <div class="detail-grid">
+      <section class="card">
+        <h2>Follow-up Details</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Type</dt>
+            <dd>{{ current.followUpType }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ current.status }}</dd>
+          </div>
+          <div>
+            <dt>Linked {{ current.entityType }}</dt>
+            <dd>
+              @if (current.linkedRecord) {
+                <a [routerLink]="getLinkedRoute(current)" class="record-link">
+                  {{ current.linkedRecord.label }}
+                  @if (current.linkedRecord.company) {
+                    ({{ current.linkedRecord.company }})
+                  }
+                </a>
+              } @else {
+                {{ current.entityId }}
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Scheduled At</dt>
+            <dd>{{ current.scheduledAt | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>Created By</dt>
+            <dd>{{ formatUserRef(current.createdBy) }}</dd>
+          </div>
+          <div>
+            <dt>Assigned To</dt>
+            <dd>{{ formatUserRef(current.assignedTo) }}</dd>
+          </div>
+          @if (current.completedAt) {
+            <div>
+              <dt>Completed At</dt>
+              <dd>{{ current.completedAt | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Completed By</dt>
+              <dd>{{ formatUserRef(current.completedBy) }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Notes &amp; Outcome</h2>
+        <dl class="info-list">
+          <div class="full-span">
+            <dt>Notes / Agenda</dt>
+            <dd class="notes-text">{{ current.notes || '—' }}</dd>
+          </div>
+          <div class="full-span">
+            <dt>Outcome</dt>
+            <dd class="notes-text">{{ current.outcome || '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      @if (current.isDeleted) {
+        <section class="card full-span-card deleted-card">
+          <h2>Deleted Follow-up</h2>
+          <p class="hint-text">
+            This follow-up was soft-deleted on {{ current.deletedAt | date: 'medium' }}.
+          </p>
+          @if (isAdmin()) {
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="restoreFollowUp()"
+              [disabled]="isRestoring()"
+            >
+              {{ isRestoring() ? 'Restoring...' : 'Restore Follow-up' }}
+            </button>
+          }
+        </section>
+      } @else {
+        @if (canManageFollowUp() && current.status !== 'COMPLETED') {
+          <section class="card">
+            <h2>Complete Follow-up</h2>
+            <div class="complete-form">
+              <textarea
+                rows="2"
+                name="completionOutcome"
+                [(ngModel)]="completionOutcome"
+                placeholder="Optional outcome notes (e.g. Sent proposal, agreed to call Tuesday)..."
+              ></textarea>
+              <button
+                type="button"
+                class="btn-primary"
+                (click)="markCompleted()"
+                [disabled]="isCompleting()"
+              >
+                {{ isCompleting() ? 'Completing...' : 'Mark as Completed' }}
+              </button>
+            </div>
+            @if (!canDeleteFollowUp()) {
+              <p class="hint-text">
+                As an assigned user, you can edit and complete this follow-up. Deleting is
+                restricted to Admin or the user who created it.
+              </p>
+            }
+          </section>
+        }
+
+        @if (isAdmin()) {
+          <section class="card">
+            <h2>Reassign Follow-up (Admin Only)</h2>
+            <div class="inline-action">
+              <select
+                [(ngModel)]="selectedAssigneeId"
+                name="assigneeSelect"
+                aria-label="Assign follow-up to user"
+              >
+                <option value="" disabled>Select user</option>
+                @for (u of assignableUsers(); track u.id) {
+                  <option [value]="u.id">{{ u.name }} (@{{ u.username }})</option>
+                }
+              </select>
+              <button
+                type="button"
+                class="btn-primary"
+                (click)="reassignFollowUp()"
+                [disabled]="isReassigning() || !selectedAssigneeId"
+              >
+                {{ isReassigning() ? 'Reassigning...' : 'Reassign' }}
+              </button>
+            </div>
+          </section>
+        }
+
+        @if (canDeleteFollowUp()) {
+          <section class="card full-span-card danger-card">
+            <h2>Delete Follow-up</h2>
+            <p class="hint-text">
+              Soft-deleting removes this follow-up from active lists. Only Admin or the creator
+              can delete a follow-up. Admin can restore it later.
+            </p>
+
+            @if (!isConfirmingDelete()) {
+              <button type="button" class="btn-danger" (click)="startDeleteConfirmation()">
+                Delete Follow-up
+              </button>
+            } @else {
+              <div class="confirm-box">
+                <p>Are you sure you want to delete <strong>{{ current.title }}</strong>?</p>
+                <div class="confirm-actions">
+                  <button
+                    type="button"
+                    class="btn-danger"
+                    (click)="confirmSoftDelete()"
+                    [disabled]="isDeleting()"
+                  >
+                    {{ isDeleting() ? 'Deleting...' : 'Confirm Delete' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="cancelDeleteConfirmation()"
+                    [disabled]="isDeleting()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      }
+    </div>
+  }
+</section>
+
+@if (isEditModalOpen() && followUp(); as current) {
+  <app-edit-follow-up-modal
+    [followUp]="current"
+    (closed)="closeEditModal()"
+    (updated)="onFollowUpUpdated($event)"
+  />
+}

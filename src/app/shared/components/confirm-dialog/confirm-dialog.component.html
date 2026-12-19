@@ -1,0 +1,36 @@
+<div class="confirm-modal-backdrop" (click)="cancelled.emit()">
+  <div
+    class="confirm-modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="shared-confirm-dialog-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="confirm-modal-header">
+      <h2 id="shared-confirm-dialog-title">{{ title() }}</h2>
+      <button
+        type="button"
+        class="confirm-close-btn"
+        (click)="cancelled.emit()"
+        aria-label="Close confirmation dialog"
+      >
+        &times;
+      </button>
+    </div>
+
+    <p class="confirm-modal-text">{{ message() }}</p>
+
+    <div class="confirm-modal-actions">
+      <button type="button" class="btn-cancel" (click)="cancelled.emit()">
+        {{ cancelLabel() }}
+      </button>
+      <button
+        type="button"
+        [class]="variant() === 'danger' ? 'btn-confirm-danger' : 'btn-confirm-primary'"
+        (click)="confirmed.emit()"
+      >
+        {{ confirmLabel() }}
+      </button>
+    </div>
+  </div>
+</div>

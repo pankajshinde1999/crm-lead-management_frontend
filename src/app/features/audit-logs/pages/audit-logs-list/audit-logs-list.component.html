@@ -1,0 +1,125 @@
+<section class="audit-logs-page">
+  <div class="page-header">
+    <div>
+      <h1>Audit Logs (Admin Only)</h1>
+      <p>Immutable security &amp; activity trail across all CRM modules (read-only)</p>
+    </div>
+  </div>
+
+  <form class="filters-bar" (ngSubmit)="applyFilters()">
+    <select
+      name="module"
+      [(ngModel)]="selectedModule"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Modules</option>
+      @for (mod of moduleOptions; track mod) {
+        <option [value]="mod">{{ mod }}</option>
+      }
+    </select>
+
+    <input
+      type="text"
+      name="action"
+      [(ngModel)]="actionFilter"
+      placeholder="Exact action (e.g. LEAD_CREATED, USER_ROLE_CHANGED)..."
+      class="filter-input"
+    />
+
+    <select
+      name="performedBy"
+      [(ngModel)]="selectedActorId"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Users</option>
+      @for (u of users(); track u.id) {
+        <option [value]="u.id">{{ u.name }} (&#64;{{ u.username }})</option>
+      }
+    </select>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Filter</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadLogs()">Retry</button>
+    </div>
+  }
+
+  <div class="table-card">
+    @if (isLoading()) {
+      <div class="state-box">Loading audit logs...</div>
+    } @else if (logs().length === 0) {
+      <div class="state-box">No audit log entries found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Module</th>
+              <th>Action</th>
+              <th>Performed By</th>
+              <th>Entity ID</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of logs(); track log.id) {
+              <tr>
+                <td class="nowrap">{{ log.createdAt | date: 'medium' }}</td>
+                <td>
+                  <span class="module-pill">{{ log.module }}</span>
+                </td>
+                <td class="mono strong">{{ log.action }}</td>
+                <td>
+                  @if (log.performedBy) {
+                    <div>{{ log.performedBy.name }} (&#64;{{ log.performedBy.username }})</div>
+                    <div class="sub-text">{{ log.performedByRole }}</div>
+                  } @else {
+                    <span class="sub-text">{{ log.performedByRole }}</span>
+                  }
+                </td>
+                <td class="mono">{{ log.entityId || '—' }}</td>
+                <td class="actions-cell">
+                  <a [routerLink]="['/audit-logs', log.id]" class="btn-view">View</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Showing page {{ pagination().page }} of {{ pagination().totalPages }}
+          ({{ pagination().total }} total)
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</section>

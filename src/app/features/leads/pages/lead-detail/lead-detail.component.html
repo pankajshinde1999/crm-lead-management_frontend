@@ -112,7 +112,7 @@
               type="button"
               class="btn-primary"
               [disabled]="isUpdatingStatus() || selectedStatus === current.status"
-              (click)="onUpdateStatus()"
+              (click)="openStatusConfirm()"
             >
               {{ isUpdatingStatus() ? 'Updating...' : 'Update Status' }}
             </button>
@@ -134,8 +134,8 @@
             <button
               type="button"
               class="btn-primary"
-              [disabled]="isReassigning() || !selectedAssigneeId"
-              (click)="onReassign()"
+              [disabled]="isReassigning() || isAssigneeUnchanged()"
+              (click)="openReassignConfirm()"
             >
               {{ isReassigning() ? 'Reassigning...' : 'Reassign' }}
             </button>
@@ -210,7 +210,7 @@
                       type="button"
                       class="btn-danger"
                       [disabled]="isProcessingDeletion()"
-                      (click)="onReviewDeletion('APPROVE')"
+                      (click)="openReviewDeletionConfirm('APPROVE')"
                     >
                       Approve &amp; Soft Delete
                     </button>
@@ -218,7 +218,7 @@
                       type="button"
                       class="btn-secondary"
                       [disabled]="isProcessingDeletion()"
-                      (click)="onReviewDeletion('REJECT')"
+                      (click)="openReviewDeletionConfirm('REJECT')"
                     >
                       Reject Request
                     </button>
@@ -252,7 +252,7 @@
                   type="button"
                   class="btn-danger"
                   [disabled]="isProcessingDeletion()"
-                  (click)="onRequestDeletion()"
+                  (click)="openRequestDeletionConfirm()"
                 >
                   {{ isProcessingDeletion() ? 'Submitting...' : 'Request Deletion' }}
                 </button>
@@ -272,6 +272,45 @@
         (closed)="closeEditModal()"
         (updated)="onLeadUpdated($event)"
       />
+    }
+
+    @if (pendingConfirm(); as dialog) {
+      <div class="confirm-modal-backdrop" (click)="cancelConfirm()">
+        <div
+          class="confirm-modal-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lead-action-confirm-title"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="confirm-modal-header">
+            <h2 id="lead-action-confirm-title">{{ dialog.title }}</h2>
+            <button
+              type="button"
+              class="confirm-close-btn"
+              (click)="cancelConfirm()"
+              aria-label="Close confirmation dialog"
+            >
+              &times;
+            </button>
+          </div>
+
+          <p class="confirm-modal-text">{{ dialog.message }}</p>
+
+          <div class="confirm-modal-actions">
+            <button type="button" class="btn-secondary" (click)="cancelConfirm()">
+              Cancel
+            </button>
+            <button
+              type="button"
+              [class]="dialog.variant === 'danger' ? 'btn-danger' : 'btn-primary'"
+              (click)="confirmPendingAction()"
+            >
+              {{ dialog.confirmLabel }}
+            </button>
+          </div>
+        </div>
+      </div>
     }
   }
 </section>

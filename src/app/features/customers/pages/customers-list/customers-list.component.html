@@ -20,7 +20,7 @@
         type="button"
         class="btn-secondary"
         [disabled]="isExporting()"
-        (click)="onExportCsv()"
+        (click)="openExportConfirm()"
       >
         {{ isExporting() ? 'Exporting...' : 'Export CSV' }}
       </button>
@@ -120,7 +120,7 @@
           type="button"
           class="btn-primary"
           [disabled]="isBulkProcessing()"
-          (click)="onBulkUpdate()"
+          (click)="openBulkUpdateConfirm()"
         >
           {{ isBulkProcessing() ? 'Applying...' : 'Bulk Update' }}
         </button>
@@ -129,7 +129,7 @@
           type="button"
           class="btn-danger"
           [disabled]="isBulkProcessing()"
-          (click)="onBulkDelete()"
+          (click)="openBulkDeleteConfirm()"
         >
           Bulk Soft-Delete
         </button>
@@ -227,7 +227,7 @@
                       type="button"
                       class="btn-restore-sm"
                       [disabled]="restoringId() === customer.id"
-                      (click)="restoreCustomer(customer)"
+                      (click)="openRestoreConfirm(customer)"
                     >
                       @if (restoringId() === customer.id) {
                         Restoring...
@@ -281,6 +281,17 @@
     <app-bulk-import-customers-modal
       (closed)="closeBulkImportModal()"
       (imported)="onBulkImported($event)"
+    />
+  }
+
+  @if (pendingConfirm(); as dialog) {
+    <app-confirm-dialog
+      [title]="dialog.title"
+      [message]="dialog.message"
+      [confirmLabel]="dialog.confirmLabel"
+      [variant]="dialog.variant"
+      (confirmed)="confirmPendingAction()"
+      (cancelled)="cancelConfirm()"
     />
   }
 </section>

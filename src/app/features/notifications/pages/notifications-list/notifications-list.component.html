@@ -1,0 +1,145 @@
+<section class="notifications-page">
+  <div class="page-header">
+    <div>
+      <h1>Notifications</h1>
+      <p>
+        @if (isAdmin() && selectedScope === 'all') {
+          Viewing all CRM user notifications (Your unread: {{ unreadCount() }})
+        } @else {
+          Viewing your notifications ({{ unreadCount() }} unread)
+        }
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="isMarkingAll() || unreadCount() === 0"
+      (click)="markAllRead()"
+    >
+      {{ isMarkingAll() ? 'Marking...' : 'Mark All Read' }}
+    </button>
+  </div>
+
+  <div class="filters-bar">
+    @if (isAdmin()) {
+      <select
+        name="scope"
+        [(ngModel)]="selectedScope"
+        class="filter-select"
+        (change)="applyFilters()"
+      >
+        <option value="mine">My Notifications</option>
+        <option value="all">All Users (Admin)</option>
+      </select>
+    }
+
+    <select
+      name="module"
+      [(ngModel)]="selectedModule"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Modules</option>
+      @for (mod of moduleOptions; track mod) {
+        <option [value]="mod">{{ mod }}</option>
+      }
+    </select>
+
+    <select
+      name="isRead"
+      [(ngModel)]="selectedReadFilter"
+      class="filter-select"
+      (change)="applyFilters()"
+    >
+      <option value="">All Statuses</option>
+      <option value="false">Unread Only</option>
+      <option value="true">Read Only</option>
+    </select>
+
+    <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadNotifications()">Retry</button>
+    </div>
+  }
+
+  <div class="list-card">
+    @if (isLoading()) {
+      <div class="state-box">Loading notifications...</div>
+    } @else if (notifications().length === 0) {
+      <div class="state-box">No notifications found.</div>
+    } @else {
+      <div class="notification-items">
+        @for (item of notifications(); track item.id) {
+          <article class="notification-row" [class.unread]="!item.isRead">
+            <div class="row-main">
+              <div class="row-title-line">
+                @if (!item.isRead) {
+                  <span class="unread-dot" aria-label="Unread"></span>
+                }
+                <span class="module-pill">{{ item.module }}</span>
+                <h3>{{ item.title }}</h3>
+              </div>
+              <p class="row-message">{{ item.message }}</p>
+              <div class="row-meta">
+                <span>{{ item.createdAt | date: 'medium' }}</span>
+                @if (isAdmin() && selectedScope === 'all') {
+                  <span>&middot; To: {{ formatUserRef(item.recipient) }}</span>
+                }
+                @if (item.createdBy) {
+                  <span>&middot; By: {{ formatUserRef(item.createdBy) }}</span>
+                }
+              </div>
+            </div>
+
+            <div class="row-actions">
+              @if (getRecordRoute(item); as route) {
+                <a [routerLink]="route" class="btn-link-outline">Open Record</a>
+              }
+              @if (!item.isRead) {
+                <button
+                  type="button"
+                  class="btn-read"
+                  [disabled]="markingId() === item.id"
+                  (click)="markRead(item)"
+                >
+                  {{ markingId() === item.id ? 'Saving...' : 'Mark Read' }}
+                </button>
+              } @else {
+                <span class="read-label">Read</span>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Showing page {{ pagination().page }} of {{ pagination().totalPages }}
+          ({{ pagination().total }} total)
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</section>

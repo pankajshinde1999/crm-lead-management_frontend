@@ -101,7 +101,7 @@
                   <button
                     type="button"
                     class="btn-action"
-                    (click)="openResetPasswordModal(user)"
+                    (click)="openResetPasswordConfirm(user)"
                   >
                     Reset Password
                   </button>
@@ -116,7 +116,7 @@
                         ? 'You cannot deactivate your own account'
                         : ''
                     "
-                    (click)="toggleUserStatus(user)"
+                    (click)="openToggleStatusConfirm(user)"
                   >
                     @if (togglingUserId() === user.id) {
                       Updating...
@@ -179,6 +179,17 @@
       [user]="targetUser"
       (closed)="closeResetPasswordModal()"
       (resetSuccess)="onPasswordReset($event)"
+    />
+  }
+
+  @if (pendingConfirm(); as dialog) {
+    <app-confirm-dialog
+      [title]="dialog.title"
+      [message]="dialog.message"
+      [confirmLabel]="dialog.confirmLabel"
+      [variant]="dialog.variant"
+      (confirmed)="confirmPendingAction()"
+      (cancelled)="cancelConfirm()"
     />
   }
 </section>

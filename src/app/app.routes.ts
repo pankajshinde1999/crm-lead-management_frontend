@@ -47,11 +47,47 @@ export const routes: Routes = [
           import('./features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
       },
       {
+        path: 'follow-ups',
+        loadChildren: () =>
+          import('./features/follow-ups/follow-ups.routes').then((m) => m.FOLLOW_UPS_ROUTES),
+      },
+      {
+        path: 'tasks',
+        loadChildren: () =>
+          import('./features/tasks/tasks.routes').then((m) => m.TASKS_ROUTES),
+      },
+      {
+        path: 'notifications',
+        loadChildren: () =>
+          import('./features/notifications/notifications.routes').then(
+            (m) => m.NOTIFICATIONS_ROUTES
+          ),
+      },
+      {
+        path: 'reports',
+        loadChildren: () =>
+          import('./features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),
+      },
+      {
         path: 'users',
         canActivate: [roleGuard],
         data: { roles: [ROLES.ADMIN] },
         loadChildren: () =>
           import('./features/users/users.routes').then((m) => m.USERS_ROUTES),
+      },
+      {
+        path: 'audit-logs',
+        canActivate: [roleGuard],
+        data: { roles: [ROLES.ADMIN] },
+        loadChildren: () =>
+          import('./features/audit-logs/audit-logs.routes').then((m) => m.AUDIT_LOGS_ROUTES),
+      },
+      {
+        path: 'settings',
+        canActivate: [roleGuard],
+        data: { roles: [ROLES.ADMIN] },
+        loadChildren: () =>
+          import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
       {
         path: 'profile',

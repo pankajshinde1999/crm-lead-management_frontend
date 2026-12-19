@@ -1,0 +1,112 @@
+<section class="audit-detail-page">
+  <div class="top-nav">
+    <a routerLink="/audit-logs" class="back-link">&larr; Back to Audit Logs</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="card state-box">Loading audit log entry...</div>
+  } @else if (loadError()) {
+    <div class="error-banner" role="alert">
+      {{ loadError() }}
+    </div>
+  } @else if (log(); as current) {
+    <div class="detail-header">
+      <div>
+        <div class="title-row">
+          <h1>{{ current.action }}</h1>
+          <span class="module-pill">{{ current.module }}</span>
+        </div>
+        <p class="subtitle">
+          Recorded on {{ current.createdAt | date: 'full' }}
+        </p>
+      </div>
+
+      @if (linkedRecordRoute(); as route) {
+        <a [routerLink]="route" class="btn-primary">Open Linked Record</a>
+      }
+    </div>
+
+    <div class="detail-grid">
+      <section class="card">
+        <h2>Event Summary</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Audit Log ID</dt>
+            <dd class="mono">{{ current.id }}</dd>
+          </div>
+          <div>
+            <dt>Timestamp</dt>
+            <dd>{{ current.createdAt | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>Module</dt>
+            <dd>{{ current.module }}</dd>
+          </div>
+          <div>
+            <dt>Action</dt>
+            <dd class="mono">{{ current.action }}</dd>
+          </div>
+          <div>
+            <dt>Entity ID</dt>
+            <dd class="mono">{{ current.entityId || '—' }}</dd>
+          </div>
+          <div>
+            <dt>IP Address</dt>
+            <dd class="mono">{{ current.ipAddress || '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Actor Information</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Performed By</dt>
+            <dd>
+              @if (current.performedBy) {
+                {{ current.performedBy.name }} (&#64;{{ current.performedBy.username }})
+              } @else {
+                Unknown / Deleted Ref
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Role at Time of Action</dt>
+            <dd><span class="role-pill">{{ current.performedByRole }}</span></dd>
+          </div>
+          @if (current.performedBy) {
+            <div>
+              <dt>Actor User ID</dt>
+              <dd class="mono">{{ current.performedBy.id }}</dd>
+            </div>
+            <div>
+              <dt>Current Role</dt>
+              <dd>{{ current.performedBy.role }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="card full-span-card">
+        <h2>Recorded Details</h2>
+        @if (detailEntries().length === 0) {
+          <p class="empty-note">No additional metadata was recorded for this event.</p>
+        } @else {
+          <dl class="details-kv-grid">
+            @for (entry of detailEntries(); track entry.key) {
+              <div>
+                <dt>{{ entry.key }}</dt>
+                <dd>{{ entry.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+
+        <div class="raw-json-block">
+          <h3>Raw Event Payload</h3>
+          <pre><code>{{ current.details | json }}</code></pre>
+        </div>
+      </section>
+    </div>
+  }
+</section>

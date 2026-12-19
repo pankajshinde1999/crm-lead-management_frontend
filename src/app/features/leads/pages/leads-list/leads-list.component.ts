@@ -75,6 +75,7 @@ export class LeadsListComponent implements OnInit {
   readonly isBulkImportOpen = signal(false);
   readonly restoringLeadId = signal<string | null>(null);
   readonly isExporting = signal(false);
+  readonly isExportConfirmOpen = signal(false);
   readonly isBulkProcessing = signal(false);
   readonly selectedLeadIds = signal<string[]>([]);
   readonly assignableUsers = signal<UserItem[]>([]);
@@ -216,6 +217,21 @@ export class LeadsListComponent implements OnInit {
           this.toastService.error(message);
         },
       });
+  }
+
+  openExportConfirm(): void {
+    if (!this.isExporting()) {
+      this.isExportConfirmOpen.set(true);
+    }
+  }
+
+  cancelExportConfirm(): void {
+    this.isExportConfirmOpen.set(false);
+  }
+
+  confirmExportCsv(): void {
+    this.isExportConfirmOpen.set(false);
+    this.onExportCsv();
   }
 
   onExportCsv(): void {

@@ -1,12 +1,148 @@
 <section class="dashboard-page">
   <div class="page-header">
-    <h1>Dashboard</h1>
-    <p>Welcome to your CRM workspace</p>
+    <div>
+      <h1>Dashboard</h1>
+      <p>
+        @if (isAdmin()) {
+          Organization-wide CRM summary across all users and modules
+        } @else {
+          Personal CRM summary for leads, customers, follow-ups, and tasks owned or assigned to you
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/reports" class="btn-secondary">Open Reports</a>
+      <button type="button" class="btn-primary" (click)="loadSummary()" [disabled]="isLoading()">
+        {{ isLoading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
   </div>
 
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadSummary()">Retry</button>
+    </div>
+  }
+
+  @if (isLoading() && !summary()) {
+    <div class="card state-box">Loading dashboard metrics...</div>
+  } @else if (summary(); as data) {
+    <div class="kpi-grid">
+      <a routerLink="/leads" class="kpi-card">
+        <span class="kpi-label">Leads ({{ scope() }})</span>
+        <strong class="kpi-value">{{ data.leads.total }}</strong>
+        <span class="kpi-sub">
+          Won: {{ data.leads.wonCount }} &middot; Pipeline: {{ data.leads.pipelineValue | number: '1.0-0' }}
+        </span>
+      </a>
+
+      <a routerLink="/customers" class="kpi-card">
+        <span class="kpi-label">Customers ({{ scope() }})</span>
+        <strong class="kpi-value">{{ data.customers.total }}</strong>
+        <span class="kpi-sub">Active: {{ data.customers.activeCount }}</span>
+      </a>
+
+      <a routerLink="/follow-ups" class="kpi-card">
+        <span class="kpi-label">Follow-ups</span>
+        <strong class="kpi-value">{{ data.followUps.total }}</strong>
+        <span class="kpi-sub">
+          Pending: {{ data.followUps.pendingCount }} &middot; Overdue: {{ data.followUps.overdueCount }}
+        </span>
+      </a>
+
+      <a routerLink="/tasks" class="kpi-card">
+        <span class="kpi-label">Tasks</span>
+        <strong class="kpi-value">{{ data.tasks.total }}</strong>
+        <span class="kpi-sub">
+          Open: {{ data.tasks.todoCount + data.tasks.inProgressCount }} &middot; Overdue:
+          {{ data.tasks.overdueCount }}
+        </span>
+      </a>
+
+      <a routerLink="/notifications" class="kpi-card">
+        <span class="kpi-label">Unread Alerts</span>
+        <strong class="kpi-value">{{ data.unreadNotifications }}</strong>
+        <span class="kpi-sub">View Notifications Inbox</span>
+      </a>
+    </div>
+
+    @if (data.adminStats; as admin) {
+      <section class="card admin-banner-card">
+        <h2>Admin Workspace Overview</h2>
+        <div class="admin-stats-row">
+          <div>
+            <span class="stat-label">Active Users</span>
+            <strong>{{ admin.activeUsers }}</strong>
+          </div>
+          <div>
+            <span class="stat-label">Inactive Users</span>
+            <strong>{{ admin.inactiveUsers }}</strong>
+          </div>
+          <div>
+            <span class="stat-label">Pending Lead Deletions</span>
+            <strong>{{ admin.pendingDeletionRequests }}</strong>
+          </div>
+          <div class="admin-links">
+            <a routerLink="/users" class="action-link">Manage Users</a>
+            <a routerLink="/leads" class="action-link">Review Lead Deletions</a>
+          </div>
+        </div>
+      </section>
+    }
+
+    <div class="lists-grid">
+      <section class="card">
+        <div class="card-head">
+          <h2>Upcoming Follow-ups</h2>
+          <a routerLink="/follow-ups" class="action-link">View All</a>
+        </div>
+        @if (upcomingFollowUps().length === 0) {
+          <p class="empty-note">No pending follow-ups.</p>
+        } @else {
+          <ul class="agenda-list">
+            @for (fu of upcomingFollowUps(); track fu.id) {
+              <li>
+                <div>
+                  <a [routerLink]="['/follow-ups', fu.id]" class="item-link">{{ fu.title }}</a>
+                  <div class="item-meta">{{ fu.followUpType }} &middot; {{ fu.entityType }}</div>
+                </div>
+                <span class="date-tag">{{ fu.scheduledAt | date: 'short' }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Open Tasks</h2>
+          <a routerLink="/tasks" class="action-link">View All</a>
+        </div>
+        @if (upcomingTasks().length === 0) {
+          <p class="empty-note">No open tasks.</p>
+        } @else {
+          <ul class="agenda-list">
+            @for (task of upcomingTasks(); track task.id) {
+              <li>
+                <div>
+                  <a [routerLink]="['/tasks', task.id]" class="item-link">{{ task.title }}</a>
+                  <div class="item-meta">{{ task.priority }} &middot; {{ task.status }}</div>
+                </div>
+                <span class="date-tag">
+                  {{ task.dueDate ? (task.dueDate | date: 'shortDate') : 'No due date' }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+
   @if (currentUser(); as user) {
-    <section class="user-card">
-      <h2>Signed-In Profile Summary</h2>
+    <section class="card user-card">
+      <h2>Signed-In Account</h2>
       <dl>
         <div>
           <dt>Name</dt>
@@ -14,15 +150,11 @@
         </div>
         <div>
           <dt>Username</dt>
-          <dd>{{ user.username }}</dd>
+          <dd>&#64;{{ user.username }}</dd>
         </div>
         <div>
-          <dt>Role</dt>
+          <dt>Access Role</dt>
           <dd><span class="role-pill">{{ user.role }}</span></dd>
-        </div>
-        <div>
-          <dt>User ID</dt>
-          <dd class="mono">{{ user.id }}</dd>
         </div>
       </dl>
     </section>

@@ -12,6 +12,16 @@ import { extractApiErrorMessage } from '../../../../core/utils/http-error.util';
 import { CreateUserModalComponent } from '../../components/create-user-modal/create-user-modal.component';
 import { EditUserModalComponent } from '../../components/edit-user-modal/edit-user-modal.component';
 import { ResetPasswordModalComponent } from '../../components/reset-password-modal/reset-password-modal.component';
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+
+interface UsersListConfirmDialog {
+  type: 'RESET_PASSWORD' | 'TOGGLE_STATUS';
+  title: string;
+  message: string;
+  confirmLabel: string;
+  variant: 'primary' | 'danger';
+  user: UserItem;
+}
 
 @Component({
   selector: 'app-users-list',
@@ -21,6 +31,7 @@ import { ResetPasswordModalComponent } from '../../components/reset-password-mod
     CreateUserModalComponent,
     EditUserModalComponent,
     ResetPasswordModalComponent,
+    ConfirmDialogComponent,
   ],
   templateUrl: './users-list.component.html',
   styleUrl: './users-list.component.scss',
@@ -53,6 +64,7 @@ export class UsersListComponent implements OnInit {
   readonly editingUser = signal<UserItem | null>(null);
   readonly resettingUser = signal<UserItem | null>(null);
   readonly togglingUserId = signal<string | null>(null);
+  readonly pendingConfirm = signal<UsersListConfirmDialog | null>(null);
 
   searchTerm = '';
   selectedRole: UserRole | '' = '';
@@ -152,6 +164,52 @@ export class UsersListComponent implements OnInit {
 
     if (this.currentUser()?.id === updatedUser.id) {
       this.authService.fetchCurrentUser().subscribe();
+    }
+  }
+
+  openResetPasswordConfirm(user: UserItem): void {
+    this.pendingConfirm.set({
+      type: 'RESET_PASSWORD',
+      title: 'Confirm Password Reset',
+      message: `Open the password reset dialog for "${user.name}" (@${user.username})?`,
+      confirmLabel: 'Yes, Continue',
+      variant: 'primary',
+      user,
+    });
+  }
+
+  openToggleStatusConfirm(user: UserItem): void {
+    if (this.togglingUserId() === user.id) {
+      return;
+    }
+    const willDeactivate = user.isActive;
+    this.pendingConfirm.set({
+      type: 'TOGGLE_STATUS',
+      title: willDeactivate ? 'Confirm User Deactivation' : 'Confirm User Activation',
+      message: willDeactivate
+        ? `Deactivate "${user.name}" (@${user.username})? They will immediately lose access to the CRM.`
+        : `Activate "${user.name}" (@${user.username}) so they can sign in again?`,
+      confirmLabel: willDeactivate ? 'Yes, Deactivate' : 'Yes, Activate',
+      variant: willDeactivate ? 'danger' : 'primary',
+      user,
+    });
+  }
+
+  cancelConfirm(): void {
+    this.pendingConfirm.set(null);
+  }
+
+  confirmPendingAction(): void {
+    const dialog = this.pendingConfirm();
+    if (!dialog) {
+      return;
+    }
+    this.pendingConfirm.set(null);
+
+    if (dialog.type === 'RESET_PASSWORD') {
+      this.openResetPasswordModal(dialog.user);
+    } else {
+      this.toggleUserStatus(dialog.user);
     }
   }
 

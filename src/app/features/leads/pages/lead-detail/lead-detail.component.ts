@@ -19,6 +19,14 @@ import { UserItem } from '../../../users/models/user.model';
 import { extractApiErrorMessage } from '../../../../core/utils/http-error.util';
 import { EditLeadModalComponent } from '../../components/edit-lead-modal/edit-lead-modal.component';
 
+interface LeadConfirmDialog {
+  type: 'STATUS' | 'REASSIGN' | 'REQUEST_DELETION' | 'APPROVE_DELETION' | 'REJECT_DELETION';
+  title: string;
+  message: string;
+  confirmLabel: string;
+  variant: 'primary' | 'danger';
+}
+
 @Component({
   selector: 'app-lead-detail',
   imports: [RouterLink, FormsModule, DatePipe, DecimalPipe, EditLeadModalComponent],
@@ -44,6 +52,7 @@ export class LeadDetailComponent implements OnInit {
   readonly isReassigning = signal(false);
   readonly isProcessingDeletion = signal(false);
   readonly isEditModalOpen = signal(false);
+  readonly pendingConfirm = signal<LeadConfirmDialog | null>(null);
 
   readonly actionSuccess = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
@@ -107,6 +116,115 @@ export class LeadDetailComponent implements OnInit {
           this.loadError.set(extractApiErrorMessage(error, 'Failed to load lead details.'));
         },
       });
+  }
+
+  openStatusConfirm(): void {
+    const current = this.lead();
+    if (!current || this.selectedStatus === current.status || this.isUpdatingStatus()) {
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'STATUS',
+      title: 'Confirm Status Change',
+      message: `Change lead "${current.title}" status from ${current.status} to ${this.selectedStatus}?`,
+      confirmLabel: 'Yes, Update Status',
+      variant: 'primary',
+    });
+  }
+
+  openReassignConfirm(): void {
+    const current = this.lead();
+    if (!current || !this.selectedAssigneeId || this.isReassigning()) {
+      return;
+    }
+    const target = this.assignableUsers().find((u) => u.id === this.selectedAssigneeId);
+    const targetLabel = target
+      ? `${target.name} (@${target.username} · ${target.role})`
+      : this.selectedAssigneeId;
+
+    this.pendingConfirm.set({
+      type: 'REASSIGN',
+      title: 'Confirm Lead Reassignment',
+      message: `Reassign lead "${current.title}" to ${targetLabel}? This updates the lead's owner role level.`,
+      confirmLabel: 'Yes, Reassign',
+      variant: 'primary',
+    });
+  }
+
+  isAssigneeUnchanged(): boolean {
+    const current = this.lead();
+    if (!current || !this.selectedAssigneeId) {
+      return true;
+    }
+    return this.selectedAssigneeId === this.extractUserId(current.assignedTo);
+  }
+
+  openRequestDeletionConfirm(): void {
+    const current = this.lead();
+    if (!current || this.isProcessingDeletion()) {
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'REQUEST_DELETION',
+      title: 'Confirm Deletion Request',
+      message: `Submit a deletion request for "${current.title}"? An Admin must approve before the lead is archived.`,
+      confirmLabel: 'Yes, Submit Request',
+      variant: 'danger',
+    });
+  }
+
+  openReviewDeletionConfirm(action: 'APPROVE' | 'REJECT'): void {
+    const current = this.lead();
+    if (!current || this.isProcessingDeletion()) {
+      return;
+    }
+    if (action === 'APPROVE') {
+      this.pendingConfirm.set({
+        type: 'APPROVE_DELETION',
+        title: 'Confirm Soft Deletion',
+        message: `Approve the deletion request and soft-delete "${current.title}"?`,
+        confirmLabel: 'Yes, Approve & Delete',
+        variant: 'danger',
+      });
+      return;
+    }
+    this.pendingConfirm.set({
+      type: 'REJECT_DELETION',
+      title: 'Confirm Rejection',
+      message: `Reject the pending deletion request for "${current.title}" and keep the lead active?`,
+      confirmLabel: 'Yes, Reject Request',
+      variant: 'primary',
+    });
+  }
+
+  cancelConfirm(): void {
+    this.pendingConfirm.set(null);
+  }
+
+  confirmPendingAction(): void {
+    const dialog = this.pendingConfirm();
+    if (!dialog) {
+      return;
+    }
+    this.pendingConfirm.set(null);
+
+    switch (dialog.type) {
+      case 'STATUS':
+        this.onUpdateStatus();
+        break;
+      case 'REASSIGN':
+        this.onReassign();
+        break;
+      case 'REQUEST_DELETION':
+        this.onRequestDeletion();
+        break;
+      case 'APPROVE_DELETION':
+        this.onReviewDeletion('APPROVE');
+        break;
+      case 'REJECT_DELETION':
+        this.onReviewDeletion('REJECT');
+        break;
+    }
   }
 
   onUpdateStatus(): void {

@@ -34,7 +34,7 @@
           <div class="error-banner" role="alert">{{ profileError() }}</div>
         }
 
-        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" novalidate>
+        <form [formGroup]="profileForm" (ngSubmit)="openSaveProfileConfirm()" novalidate>
           <div class="form-group">
             <label for="profile-name">Full Name</label>
             <input
@@ -109,7 +109,7 @@
           <div class="error-banner" role="alert">{{ passwordError() }}</div>
         }
 
-        <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" novalidate>
+        <form [formGroup]="passwordForm" (ngSubmit)="openChangePasswordConfirm()" novalidate>
           <div class="form-group">
             <label for="current-password">Current Password</label>
             <input
@@ -168,5 +168,15 @@
         </form>
       </section>
     </div>
+  }
+
+  @if (pendingConfirm(); as dialog) {
+    <app-confirm-dialog
+      [title]="dialog.title"
+      [message]="dialog.message"
+      [confirmLabel]="dialog.confirmLabel"
+      (confirmed)="confirmPendingAction()"
+      (cancelled)="cancelConfirm()"
+    />
   }
 </section>
